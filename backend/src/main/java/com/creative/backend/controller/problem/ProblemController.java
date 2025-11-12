@@ -1,0 +1,28 @@
+package com.creative.backend.controller.problem;
+
+import com.creative.backend.controller.problem.param.QueryProblemParam;
+import com.creative.backend.pojo.ResponseResult;
+import com.creative.backend.service.SysProblemService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * @author LiChongWei
+ * @date 2025/11/12 16:08
+ * @description
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/problem")
+public class ProblemController {
+
+    private final SysProblemService problemService;
+
+    @GetMapping
+    public ResponseResult<?> queryProblem(QueryProblemParam param) {
+        return ResponseResult.success(problemService.getProblemList(param));
+    }
+
+}
