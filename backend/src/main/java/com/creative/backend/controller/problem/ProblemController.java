@@ -1,6 +1,7 @@
 package com.creative.backend.controller.problem;
 
-import com.creative.backend.controller.problem.param.QueryProblemParam;
+import com.creative.backend.controller.problem.param.QueryProblemUrlParam;
+import com.creative.backend.controller.problem.param.QueryProblemsParam;
 import com.creative.backend.pojo.ResponseResult;
 import com.creative.backend.service.SysProblemService;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +22,13 @@ public class ProblemController {
     private final SysProblemService problemService;
 
     @GetMapping
-    public ResponseResult<?> queryProblem(QueryProblemParam param) {
+    public ResponseResult<?> queryProblem(QueryProblemsParam param) {
         return ResponseResult.success(problemService.getProblemList(param));
+    }
+
+    @GetMapping("/getUrl")
+    public ResponseResult<?> queryProblemUrl(QueryProblemUrlParam param) {
+        return ResponseResult.success(problemService.getProblemUrl(param));
     }
 
 }

@@ -3,6 +3,7 @@ package com.creative.backend.pojo;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -12,7 +13,7 @@ import java.util.List;
  */
 @AllArgsConstructor
 @Data
-public class PageResult<T> {
+public class PageResult<T> implements Serializable {
 
     private int total;
 

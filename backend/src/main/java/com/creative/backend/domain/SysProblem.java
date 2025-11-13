@@ -18,13 +18,13 @@ public class SysProblem {
      * id
      */
     @TableId(value = "id", type = IdType.AUTO)
-    private Integer id;
+    private Long id;
 
     /**
      * 自定义id
      */
     @TableField(value = "custom_id")
-    private String customId;
+    private Long customId;
 
     /**
      * 标题

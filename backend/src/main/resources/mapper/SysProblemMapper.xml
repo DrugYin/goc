@@ -2,11 +2,11 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace=".mapper.SysProblemMapper">
+<mapper namespace="com.creative.backend.mapper.SysProblemMapper">
 
-    <resultMap id="BaseResultMap" type=".domain.SysProblem">
+    <resultMap id="BaseResultMap" type="com.creative.backend.domain.SysProblem">
             <id property="id" column="id" jdbcType="INTEGER"/>
-            <result property="customId" column="custom_id" jdbcType="VARCHAR"/>
+            <result property="customId" column="custom_id" jdbcType="INTEGER"/>
             <result property="title" column="title" jdbcType="VARCHAR"/>
             <result property="status" column="status" jdbcType="INTEGER"/>
             <result property="url" column="url" jdbcType="VARCHAR"/>
@@ -20,4 +20,7 @@
         status,url,difficulty,
         gmt_create,gmt_modified
     </sql>
+    <select id="selectById" resultType="com.creative.backend.domain.SysProblem">
+        select * from sys_problem where id = #{id}
+    </select>
 </mapper>
