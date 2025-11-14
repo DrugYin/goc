@@ -1,9 +1,25 @@
 <script setup>
-import { ref } from 'vue'
+import {reactive, ref} from 'vue'
 import { Search } from '@element-plus/icons-vue'
+import { problemApis } from '@/api/problem'
 
-const difficulties = ref(['1', '2', '3', '4', '5'])
-const searchStr = ref('')
+const formRef = reactive({
+  page: 1,
+  pageSize: 20,
+  total: 0,
+  difficulties: ['1', '2', '3', '4', '5'],
+  searchStr: ''
+})
+
+const problemList = ref([])
+
+const getList = async () => {
+  problemApis.getProblemList(formRef).then(res => {
+    problemList.value = res.result.data
+    formRef.total = res.total
+    console.log('problemList', problemList.value)
+  })
+}
 
 </script>
 
@@ -18,7 +34,7 @@ const searchStr = ref('')
       <div class="filter">
         <div class="input-box">
           <el-input
-              v-model="searchStr"
+              v-model="formRef.searchStr"
               style="width: 240px"
               size="large"
               placeholder="请输入题目名称或题目编号"
@@ -26,7 +42,7 @@ const searchStr = ref('')
           />
         </div>
         <div class="check-group">
-          <el-checkbox-group v-model="difficulties">
+          <el-checkbox-group v-model="formRef.difficulties">
             <el-checkbox label="难度1" value="1" size="large" />
             <el-checkbox label="难度2" value="2" size="large" />
             <el-checkbox label="难度3" value="3" size="large" />
@@ -35,8 +51,29 @@ const searchStr = ref('')
           </el-checkbox-group>
         </div>
         <div class="search-btn">
-          <el-button type="primary" round :icon="Search" size="large">搜索</el-button>
+          <el-button
+              type="primary"
+              round :icon="Search"
+              size="large"
+              @click="getList">
+            搜索
+          </el-button>
         </div>
+      </div>
+      <div>
+        <el-table :data="problemList">
+          <el-table-column label="题目编号" prop="customId" />
+          <el-table-column label="题目名称" prop="title" />
+          <el-table-column label="难度" prop="difficulty" />
+        </el-table>
+        <el-pagination
+            v-model:current-page="formRef.page"
+            v-model:page-size="formRef.pageSize"
+            v-model:total="formRef.total"
+            background layout="prev, pager, next"
+            style="margin: 8px auto"
+            @current-change="getList"
+        />
       </div>
     </div>
   </div>

@@ -1,6 +1,5 @@
 package com.creative.backend.service;
 
-import com.creative.backend.controller.problem.param.QueryProblemUrlParam;
 import com.creative.backend.controller.problem.param.QueryProblemsParam;
 import com.creative.backend.controller.problem.vo.ProblemUrlVO;
 import com.creative.backend.controller.problem.vo.ProblemVO;
@@ -17,6 +16,6 @@ public interface SysProblemService extends IService<SysProblem> {
 
     PageResult<ProblemVO> getProblemList(QueryProblemsParam param);
 
-    ProblemUrlVO getProblemUrl(QueryProblemUrlParam param);
+    ProblemUrlVO getProblemUrl(Long id);
 
 }

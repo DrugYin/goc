@@ -3,7 +3,6 @@ package com.creative.backend.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.creative.backend.controller.problem.param.QueryProblemUrlParam;
 import com.creative.backend.controller.problem.param.QueryProblemsParam;
 import com.creative.backend.controller.problem.vo.ProblemUrlVO;
 import com.creative.backend.controller.problem.vo.ProblemVO;
@@ -49,15 +48,16 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
 
     @Override
     public PageResult<ProblemVO> getProblemList(QueryProblemsParam param) {
-        param.setDifficulties(param.getDifficulties().stream().sorted().toList());
-        String cacheKey = "problem:" + param.getDifficulties();
+        if (param.getDifficulties() != null && !param.getDifficulties().isEmpty()){
+            param.setDifficulties(param.getDifficulties().stream().sorted().toList());
+        }
+        String cacheKey = "problem:" + param.getDifficulties() + ":page:" + param.getPage() + ":size:" + param.getPageSize();
         if (redisUtil.hasKey(cacheKey)) {
             PageResult<ProblemVO> pageResult = (PageResult<ProblemVO>) redisUtil.get(cacheKey);
             redisUtil.expire(cacheKey, 600);
             log.info("从缓存中获取题目数据, key:{}", cacheKey);
             return pageResult;
         }
-        
         Page<SysProblem> page = page(
                 new Page<>(param.getPage(), param.getPageSize()),
                 new LambdaQueryWrapper<SysProblem>()
@@ -80,7 +80,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
             vo.setDifficulty(item.getDifficulty());
             return vo;
         }).toList();
-        PageResult<ProblemVO> pageResult = new PageResult<>(collect.size(), collect);
+        PageResult<ProblemVO> pageResult = new PageResult<>(page.getTotal(), collect);
         log.info("从数据库中获取题目数据, key:{}", cacheKey);
         redisUtil.set(cacheKey, pageResult, 600);
         return pageResult;
@@ -89,7 +89,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
     /**
      * 根据题目ID获取题目URL
      *
-     * @param param 查询参数，包含题目ID
+     * @param id 查询参数，包含题目ID
      * @return 题目URL视图对象
      * <p>
      * 实现逻辑：
@@ -98,8 +98,8 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
      */
 
     @Override
-    public ProblemUrlVO getProblemUrl(QueryProblemUrlParam param) {
-        SysProblem sysProblem = getBaseMapper().selectById(param.getId());
+    public ProblemUrlVO getProblemUrl(Long id) {
+        SysProblem sysProblem = getBaseMapper().selectById(id);
         return new ProblemUrlVO(sysProblem.getUrl());
     }
 }

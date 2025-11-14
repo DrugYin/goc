@@ -4,8 +4,12 @@
   "private": true,
   "scripts": {
     "serve": "vue-cli-service serve",
+    "dev": "vue-cli-service serve --mode development",
     "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "build:prod": "vue-cli-service build --mode production",
+    "preview": "vue-cli-service preview",
+    "lint": "vue-cli-service lint",
+    "analyze": "vue-cli-service build --mode production --report"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",

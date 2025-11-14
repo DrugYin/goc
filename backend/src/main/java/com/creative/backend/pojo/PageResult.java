@@ -15,7 +15,7 @@ import java.util.List;
 @Data
 public class PageResult<T> implements Serializable {
 
-    private int total;
+    private Long total;
 
     private List<T> data;
 
