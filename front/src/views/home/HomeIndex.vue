@@ -1,5 +1,5 @@
 <script setup>
-import {reactive, ref} from 'vue'
+import {reactive, ref, onMounted} from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { problemApis } from '@/api/problem'
 
@@ -14,12 +14,37 @@ const formRef = reactive({
 const problemList = ref([])
 
 const getList = async () => {
-  problemApis.getProblemList(formRef).then(res => {
-    problemList.value = res.result.data
-    formRef.total = res.total
-    console.log('problemList', problemList.value)
-  })
+  try {
+    const res = await problemApis.getProblemList(formRef)
+    console.log('API响应:', res)
+    
+    // 根据后端实际返回的数据结构调整
+    problemList.value = res.result.data || []
+    formRef.total = res.result.total || 0
+    
+    console.log('题目列表:', problemList.value)
+    console.log('总记录数:', formRef.total)
+  } catch (error) {
+    console.error('获取题目列表失败:', error)
+  }
 }
+
+const handleSizeChange = (newSize) => {
+  formRef.pageSize = newSize
+  getList()
+}
+
+// 处理题目点击事件
+const handleProblemClick = (problem) => {
+  console.log('点击题目:', problem)
+  // 可以在这里添加额外的逻辑，比如统计点击次数等
+  // 链接跳转由 el-link 的 href 属性自动处理
+}
+
+// 页面加载时自动获取数据
+onMounted(() => {
+  getList()
+})
 
 </script>
 
@@ -60,20 +85,40 @@ const getList = async () => {
           </el-button>
         </div>
       </div>
-      <div>
-        <el-table :data="problemList">
-          <el-table-column label="题目编号" prop="customId" />
-          <el-table-column label="题目名称" prop="title" />
-          <el-table-column label="难度" prop="difficulty" />
-        </el-table>
-        <el-pagination
-            v-model:current-page="formRef.page"
-            v-model:page-size="formRef.pageSize"
-            v-model:total="formRef.total"
-            background layout="prev, pager, next"
-            style="margin: 8px auto"
-            @current-change="getList"
-        />
+      <div class="table-container">
+        <div style="flex: 1; overflow: auto;">
+          <el-table :data="problemList" style="width: 100%; height: 100%;">
+            <el-table-column label="题目编号" prop="customId" />
+            <el-table-column label="题目名称">
+              <template #default="{ row }">
+                <el-link 
+                  type="primary" 
+                  :href="row.url" 
+                  target="_blank"
+                  :underline="false"
+                  @click="handleProblemClick(row)"
+                >
+                  {{ row.title }}
+                </el-link>
+              </template>
+            </el-table-column>
+            <el-table-column label="难度" prop="difficulty" />
+          </el-table>
+        </div>
+        <div style="flex-shrink: 0;">
+          <el-pagination
+              v-model:current-page="formRef.page"
+              v-model:page-size="formRef.pageSize"
+              :total="formRef.total"
+              :page-sizes="[20, 40, 60, 80, 100]"
+              :layout="'total, sizes, prev, pager, next, jumper'"
+              background
+              size="large"
+              style="margin: 8px auto"
+              @current-change="getList"
+              @size-change="handleSizeChange"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -83,7 +128,9 @@ const getList = async () => {
 .main {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: 100vh; /* 使用视口高度 */
+  margin: 0;
+  padding: 0;
 }
 
 .header {
@@ -96,7 +143,9 @@ const getList = async () => {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 0 0;
+  padding: 0;
+  margin: 0;
+  height: 100%;
 }
 
 .filter {
@@ -116,5 +165,11 @@ const getList = async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.table-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 100px 0 100px;
 }
 </style>

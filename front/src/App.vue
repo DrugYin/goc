@@ -8,11 +8,16 @@ import { RouterView } from 'vue-router'
 <!--    <div class="header">-->
 <!--      <HeaderNav />-->
 <!--    </div>-->
-    <el-scrollbar height="calc(100vh - 104px)">
+    <el-scrollbar height="100vh">
       <div class="content">
         <RouterView />
       </div>
     </el-scrollbar>
+  </div>
+  <div class="footer">
+    <div>
+      所有内容来自互联网，仅供学习参考使用
+    </div>
   </div>
 </template>
 
@@ -25,12 +30,18 @@ import { RouterView } from 'vue-router'
   position: relative;
   max-width: 100%;
   width: 100%;
-  min-height: calc(100vh - 104px);
+  min-height: 100vh;
   min-width: 320px;
-  padding: 0 16px;
+  padding: 0;
+  margin: 0;
   box-sizing: border-box;
-  border: 1px solid #e4e7ed;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.footer {
+  text-align: center;
+  font-size: 12px;
+  color: #999;
+  padding: 10px;
 }
 
 </style>

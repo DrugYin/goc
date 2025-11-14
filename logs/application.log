@@ -641,3 +641,15 @@ Caused by: java.lang.ClassNotFoundException: org.springframework.core.NestedIOEx
 2025-11-14 15:38:14.403 [restartedMain] INFO  c.b.m.e.s.MybatisPlusApplicationContextAware - Register ApplicationContext instances org.springframework.boot.web.servlet.context.AnnotationConfigServletWebServerApplicationContext@3046cdaf
 2025-11-14 15:38:14.509 [restartedMain] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-8088"]
 2025-11-14 15:38:14.524 [restartedMain] INFO  c.c.backend.BackendApplication - Started BackendApplication in 0.877 seconds (process running for 256.41)
+2025-11-14 15:41:00.854 [http-nio-8088-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2025-11-14 15:41:01.075 [http-nio-8088-exec-1] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-3 - Starting...
+2025-11-14 15:41:01.135 [http-nio-8088-exec-1] INFO  com.zaxxer.hikari.pool.HikariPool - HikariPool-3 - Added connection com.mysql.cj.jdbc.ConnectionImpl@47197eca
+2025-11-14 15:41:01.135 [http-nio-8088-exec-1] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-3 - Start completed.
+2025-11-14 15:41:01.136 [http-nio-8088-exec-1] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 15:41:01.138 [http-nio-8088-exec-1] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 15:41:01.173 [http-nio-8088-exec-1] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:41:01.175 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 15:41:01.177 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 20(Long)
+2025-11-14 15:41:01.213 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 15:41:01.214 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:41:01.495 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
