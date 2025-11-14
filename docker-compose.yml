@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # MySQL数据库
+  mysql:
+    image: mysql:8.0
+    container_name: goc-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: goc_db
+      MYSQL_USER: goc_user
+      MYSQL_PASSWORD: goc123456
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - goc-network
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: goc-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - goc-network
+
+  # 后端应用
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: goc-backend
+    ports:
+      - "8088:8088"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/goc_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=goc_user
+      - SPRING_DATASOURCE_PASSWORD=goc123456
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - goc-network
+
+  # 前端应用
+  frontend:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+    container_name: goc-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - goc-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  goc-network:
+    driver: bridge

@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.creative</groupId>
-	<artifactId>backend</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<name>backend</name>
+	<artifactId>GoC-Problems-backend</artifactId>
+	<version>0.1.0</version>
+	<name>GoC-Problems-backend</name>
 	<description>backend</description>
 	<url/>
 	<licenses>
