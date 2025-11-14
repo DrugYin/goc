@@ -653,3 +653,190 @@ Caused by: java.lang.ClassNotFoundException: org.springframework.core.NestedIOEx
 2025-11-14 15:41:01.213 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
 2025-11-14 15:41:01.214 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
 2025-11-14 15:41:01.495 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:50:37.513 [http-nio-8088-exec-3] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:50:47.609 [http-nio-8088-exec-4] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:51:18.172 [http-nio-8088-exec-5] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:51:36.590 [http-nio-8088-exec-6] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:51:43.304 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 15:51:43.307 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 15:51:43.320 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:51:43.320 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 15:51:43.321 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 40(Long)
+2025-11-14 15:51:43.348 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 40
+2025-11-14 15:51:43.348 [http-nio-8088-exec-7] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:40
+2025-11-14 15:54:28.999 [http-nio-8088-exec-8] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:54:47.671 [http-nio-8088-exec-9] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:40
+2025-11-14 15:54:52.964 [http-nio-8088-exec-10] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 15:54:52.966 [http-nio-8088-exec-10] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 15:54:52.976 [http-nio-8088-exec-10] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:54:52.977 [http-nio-8088-exec-10] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 15:54:52.978 [http-nio-8088-exec-10] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 80(Long)
+2025-11-14 15:54:53.010 [http-nio-8088-exec-10] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 80
+2025-11-14 15:54:53.010 [http-nio-8088-exec-10] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:80
+2025-11-14 15:54:58.905 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:55:12.597 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?)))
+2025-11-14 15:55:12.599 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 2(Integer)
+2025-11-14 15:55:12.616 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:55:12.617 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 15:55:12.618 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 2(Integer), 20(Long)
+2025-11-14 15:55:12.634 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 15:55:12.634 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[2]:page:1:size:20
+2025-11-14 15:55:18.472 [http-nio-8088-exec-3] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?)))
+2025-11-14 15:55:18.472 [http-nio-8088-exec-3] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 4(Integer)
+2025-11-14 15:55:18.478 [http-nio-8088-exec-3] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:55:18.479 [http-nio-8088-exec-3] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 15:55:18.479 [http-nio-8088-exec-3] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 4(Integer), 20(Long)
+2025-11-14 15:55:18.487 [http-nio-8088-exec-3] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 15:55:18.488 [http-nio-8088-exec-3] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[4]:page:1:size:20
+2025-11-14 15:55:21.775 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?)))
+2025-11-14 15:55:21.775 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 5(Integer)
+2025-11-14 15:55:21.784 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:55:21.785 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 15:55:21.785 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 5(Integer), 20(Long)
+2025-11-14 15:55:21.797 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 15:55:21.798 [http-nio-8088-exec-4] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[5]:page:1:size:20
+2025-11-14 15:55:23.977 [http-nio-8088-exec-5] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?)))
+2025-11-14 15:55:23.978 [http-nio-8088-exec-5] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 5(Integer)
+2025-11-14 15:55:23.983 [http-nio-8088-exec-5] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 15:55:23.984 [http-nio-8088-exec-5] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 15:55:23.984 [http-nio-8088-exec-5] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 5(Integer), 20(Long), 20(Long)
+2025-11-14 15:55:23.994 [http-nio-8088-exec-5] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 17
+2025-11-14 15:55:23.995 [http-nio-8088-exec-5] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[5]:page:2:size:20
+2025-11-14 15:55:26.024 [http-nio-8088-exec-6] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[5]:page:1:size:20
+2025-11-14 15:55:31.205 [http-nio-8088-exec-7] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:57:39.001 [http-nio-8088-exec-8] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:59:32.319 [http-nio-8088-exec-9] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:59:40.961 [http-nio-8088-exec-10] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 15:59:58.876 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:00:08.389 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:00:48.939 [http-nio-8088-exec-3] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:01:04.059 [http-nio-8088-exec-4] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:01:25.896 [http-nio-8088-exec-5] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:01:41.788 [http-nio-8088-exec-6] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:03:40.264 [http-nio-8088-exec-7] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:04:02.337 [http-nio-8088-exec-8] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:04:19.682 [http-nio-8088-exec-9] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:04:32.808 [http-nio-8088-exec-10] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:04:54.160 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:04:56.618 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:04:56.618 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:04:56.624 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:04:56.625 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:04:56.625 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 20(Long), 20(Long)
+2025-11-14 16:04:56.634 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:04:56.636 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:2:size:20
+2025-11-14 16:04:57.748 [http-nio-8088-exec-3] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:05:09.096 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:09.097 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:09.105 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:09.107 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:09.107 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 40(Long), 20(Long)
+2025-11-14 16:05:09.124 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:09.125 [http-nio-8088-exec-4] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:3:size:20
+2025-11-14 16:05:10.940 [http-nio-8088-exec-5] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:10.940 [http-nio-8088-exec-5] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:10.949 [http-nio-8088-exec-5] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:10.949 [http-nio-8088-exec-5] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:10.950 [http-nio-8088-exec-5] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 7100(Long), 20(Long)
+2025-11-14 16:05:10.971 [http-nio-8088-exec-5] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 1
+2025-11-14 16:05:10.972 [http-nio-8088-exec-5] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:356:size:20
+2025-11-14 16:05:12.575 [http-nio-8088-exec-6] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:12.576 [http-nio-8088-exec-6] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:12.585 [http-nio-8088-exec-6] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:12.586 [http-nio-8088-exec-6] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:12.586 [http-nio-8088-exec-6] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 7080(Long), 20(Long)
+2025-11-14 16:05:12.610 [http-nio-8088-exec-6] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:12.610 [http-nio-8088-exec-6] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:355:size:20
+2025-11-14 16:05:14.455 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:14.456 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:14.467 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:14.468 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:14.469 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 7060(Long), 20(Long)
+2025-11-14 16:05:14.495 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:14.495 [http-nio-8088-exec-7] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:354:size:20
+2025-11-14 16:05:15.707 [http-nio-8088-exec-8] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:15.707 [http-nio-8088-exec-8] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:15.715 [http-nio-8088-exec-8] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:15.716 [http-nio-8088-exec-8] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:15.716 [http-nio-8088-exec-8] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 7040(Long), 20(Long)
+2025-11-14 16:05:15.730 [http-nio-8088-exec-8] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:15.730 [http-nio-8088-exec-8] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:353:size:20
+2025-11-14 16:05:16.863 [http-nio-8088-exec-9] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:16.865 [http-nio-8088-exec-9] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:16.874 [http-nio-8088-exec-9] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:16.875 [http-nio-8088-exec-9] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:16.875 [http-nio-8088-exec-9] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 7020(Long), 20(Long)
+2025-11-14 16:05:16.898 [http-nio-8088-exec-9] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:16.899 [http-nio-8088-exec-9] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:352:size:20
+2025-11-14 16:05:18.324 [http-nio-8088-exec-10] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:18.325 [http-nio-8088-exec-10] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:18.331 [http-nio-8088-exec-10] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:18.331 [http-nio-8088-exec-10] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:18.332 [http-nio-8088-exec-10] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 6980(Long), 20(Long)
+2025-11-14 16:05:18.350 [http-nio-8088-exec-10] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:18.351 [http-nio-8088-exec-10] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:350:size:20
+2025-11-14 16:05:21.688 [http-nio-8088-exec-1] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:21.689 [http-nio-8088-exec-1] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:21.699 [http-nio-8088-exec-1] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:21.700 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:21.701 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 6940(Long), 20(Long)
+2025-11-14 16:05:21.730 [http-nio-8088-exec-1] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:21.730 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:348:size:20
+2025-11-14 16:05:22.362 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:22.362 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:22.377 [http-nio-8088-exec-2] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:22.377 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:22.378 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 6840(Long), 20(Long)
+2025-11-14 16:05:22.399 [http-nio-8088-exec-2] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:22.399 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:343:size:20
+2025-11-14 16:05:23.731 [http-nio-8088-exec-3] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:23.732 [http-nio-8088-exec-3] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:23.744 [http-nio-8088-exec-3] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:23.744 [http-nio-8088-exec-3] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:23.745 [http-nio-8088-exec-3] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 6740(Long), 20(Long)
+2025-11-14 16:05:23.764 [http-nio-8088-exec-3] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:23.766 [http-nio-8088-exec-3] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:338:size:20
+2025-11-14 16:05:24.311 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?, ?)))
+2025-11-14 16:05:24.311 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:24.321 [http-nio-8088-exec-4] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:24.321 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:24.322 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 1(Integer), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 6700(Long), 20(Long)
+2025-11-14 16:05:24.343 [http-nio-8088-exec-4] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:24.343 [http-nio-8088-exec-4] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:336:size:20
+2025-11-14 16:05:25.767 [http-nio-8088-exec-5] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:05:29.713 [http-nio-8088-exec-6] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?)))
+2025-11-14 16:05:29.713 [http-nio-8088-exec-6] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:29.719 [http-nio-8088-exec-6] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:29.719 [http-nio-8088-exec-6] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?))) ORDER BY custom_id ASC LIMIT ?
+2025-11-14 16:05:29.719 [http-nio-8088-exec-6] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 20(Long)
+2025-11-14 16:05:29.738 [http-nio-8088-exec-6] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:29.738 [http-nio-8088-exec-6] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:05:32.505 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?)))
+2025-11-14 16:05:32.505 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:32.519 [http-nio-8088-exec-7] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:32.520 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:32.521 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 20(Long), 20(Long)
+2025-11-14 16:05:32.541 [http-nio-8088-exec-7] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:32.541 [http-nio-8088-exec-7] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[2, 3, 4, 5]:page:2:size:20
+2025-11-14 16:05:33.609 [http-nio-8088-exec-8] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?)))
+2025-11-14 16:05:33.609 [http-nio-8088-exec-8] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:33.618 [http-nio-8088-exec-8] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:33.618 [http-nio-8088-exec-8] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:33.618 [http-nio-8088-exec-8] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 40(Long), 20(Long)
+2025-11-14 16:05:33.629 [http-nio-8088-exec-8] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:33.630 [http-nio-8088-exec-8] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[2, 3, 4, 5]:page:3:size:20
+2025-11-14 16:05:35.277 [http-nio-8088-exec-9] DEBUG c.c.b.m.S.selectList_mpCount - ==>  Preparing: SELECT COUNT(*) AS total FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?, ?, ?, ?)))
+2025-11-14 16:05:35.277 [http-nio-8088-exec-9] DEBUG c.c.b.m.S.selectList_mpCount - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer)
+2025-11-14 16:05:35.286 [http-nio-8088-exec-9] DEBUG c.c.b.m.S.selectList_mpCount - <==      Total: 1
+2025-11-14 16:05:35.286 [http-nio-8088-exec-9] DEBUG c.c.b.m.SysProblemMapper.selectList - ==>  Preparing: SELECT id,custom_id,title,status,url,difficulty,gmt_create,gmt_modified FROM sys_problem WHERE ((title LIKE ? OR custom_id LIKE ?) AND (difficulty IN (?,?,?,?))) ORDER BY custom_id ASC LIMIT ?,?
+2025-11-14 16:05:35.286 [http-nio-8088-exec-9] DEBUG c.c.b.m.SysProblemMapper.selectList - ==> Parameters: %%(String), %%(String), 2(Integer), 3(Integer), 4(Integer), 5(Integer), 60(Long), 20(Long)
+2025-11-14 16:05:35.304 [http-nio-8088-exec-9] DEBUG c.c.b.m.SysProblemMapper.selectList - <==      Total: 20
+2025-11-14 16:05:35.304 [http-nio-8088-exec-9] INFO  SysProblemServiceImpl - 从数据库中获取题目数据, key:problem:[2, 3, 4, 5]:page:4:size:20
+2025-11-14 16:05:36.056 [http-nio-8088-exec-10] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:07:03.000 [http-nio-8088-exec-1] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:07:21.573 [http-nio-8088-exec-2] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:10:09.511 [http-nio-8088-exec-3] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:11:59.157 [http-nio-8088-exec-4] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:12:55.272 [http-nio-8088-exec-5] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:13:04.171 [http-nio-8088-exec-6] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:1:size:20
+2025-11-14 16:13:33.304 [http-nio-8088-exec-7] INFO  SysProblemServiceImpl - 从缓存中获取题目数据, key:problem:[1, 2, 3, 4, 5]:page:3:size:20
