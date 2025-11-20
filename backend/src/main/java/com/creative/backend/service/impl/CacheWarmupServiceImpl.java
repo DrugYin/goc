@@ -2,6 +2,7 @@ package com.creative.backend.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.creative.backend.config.CacheProperties;
 import com.creative.backend.controller.problem.param.QueryProblemsParam;
 import com.creative.backend.controller.problem.vo.ProblemUrlVO;
 import com.creative.backend.controller.problem.vo.ProblemVO;
@@ -38,11 +39,28 @@ public class CacheWarmupServiceImpl implements CacheWarmupService, ApplicationRu
     private final SysProblemService sysProblemService;
     private final SysProblemMapper sysProblemMapper;
     private final ThreadPoolExecutor cacheWarmupExecutor;
+    private final CacheProperties cacheProperties;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        log.info("开始执行缓存预热...");
-        CompletableFuture.runAsync(this::warmupAll, cacheWarmupExecutor);
+        if (cacheProperties.isEnabled() && cacheProperties.getWarmup().isEnabled()) {
+            log.info("缓存预热已启用，延迟 {} 秒后开始执行...", cacheProperties.getWarmup().getDelay());
+            
+            // 延迟执行预热，避免影响应用启动
+            CompletableFuture.runAsync(() -> {
+                try {
+                    Thread.sleep(cacheProperties.getWarmup().getDelay() * 1000L);
+                    warmupAll();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    log.warn("缓存预热被中断");
+                } catch (Exception e) {
+                    log.error("缓存预热执行失败", e);
+                }
+            }, cacheWarmupExecutor);
+        } else {
+            log.info("缓存预热已禁用");
+        }
     }
 
     @Override
@@ -69,7 +87,8 @@ public class CacheWarmupServiceImpl implements CacheWarmupService, ApplicationRu
             log.info("开始预热题目列表缓存");
             
             // 预热前几页的题目列表
-            for (int page = 1; page <= 3; page++) {
+            int pageCount = cacheProperties.getWarmup().getPageCount();
+            for (int page = 1; page <= pageCount; page++) {
                 for (int pageSize = 10; pageSize <= 20; pageSize += 10) {
                     QueryProblemsParam param = new QueryProblemsParam();
                     param.setPage(page);
@@ -106,9 +125,10 @@ public class CacheWarmupServiceImpl implements CacheWarmupService, ApplicationRu
         try {
             log.info("开始预热热门题目缓存");
             
-            // 获取前10个题目作为热门题目
+            // 获取前N个题目作为热门题目
+            int problemCount = cacheProperties.getWarmup().getProblemCount();
             Page<SysProblem> page = sysProblemMapper.selectPage(
-                    new Page<>(1, 10),
+                    new Page<>(1, problemCount),
                     new LambdaQueryWrapper<SysProblem>()
                             .orderByAsc(SysProblem::getCustomId)
             );
