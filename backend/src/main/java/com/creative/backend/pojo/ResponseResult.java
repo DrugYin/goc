@@ -1,7 +1,7 @@
 package com.creative.backend.pojo;
 
-import com.creative.backend.pojo.exception.IErrorCode;
-import com.creative.backend.pojo.exception.enums.GlobalErrorCodeEnum;
+import com.creative.backend.exception.IErrorCode;
+import com.creative.backend.exception.enums.GlobalErrorCodeEnum;
 import lombok.Data;
 
 /**
@@ -32,6 +32,10 @@ public class ResponseResult<T> {
 
     public static <T> ResponseResult<T> success(T result) {
         return success(GlobalErrorCodeEnum.SUCCESS.getMessage(), result);
+    }
+
+    public static <T> ResponseResult<T> success() {
+        return success(GlobalErrorCodeEnum.SUCCESS.getMessage(), null);
     }
 
     public static <T> ResponseResult<T> fail(long code, String message) {

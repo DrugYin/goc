@@ -1,4 +1,4 @@
-package com.creative.backend.pojo.exception;
+package com.creative.backend.exception;
 
 /**
  * @author LiChongWei

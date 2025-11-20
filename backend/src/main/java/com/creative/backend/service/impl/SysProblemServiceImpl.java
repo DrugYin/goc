@@ -8,8 +8,11 @@ import com.creative.backend.controller.problem.vo.ProblemUrlVO;
 import com.creative.backend.controller.problem.vo.ProblemVO;
 import com.creative.backend.domain.SysProblem;
 import com.creative.backend.pojo.PageResult;
-import com.creative.backend.pojo.exception.ServerException;
-import com.creative.backend.pojo.exception.enums.GlobalErrorCodeEnum;
+import com.creative.backend.annotation.Cache;
+import com.creative.backend.annotation.CacheEvict;
+import com.creative.backend.exception.BusinessException;
+import com.creative.backend.exception.enums.GlobalErrorCodeEnum;
+import com.creative.backend.service.CacheService;
 import com.creative.backend.service.SysProblemService;
 import com.creative.backend.mapper.SysProblemMapper;
 import com.creative.backend.utils.RedisUtil;
@@ -34,6 +37,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
     implements SysProblemService {
 
     private final RedisUtil redisUtil;
+    private final CacheService cacheService;
 
     /**
      * 获取题目列表分页数据
@@ -50,17 +54,12 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
      */
 
     @Override
+    @Cache(value = "problem::list", key = "#param.difficulties + ':' + #param.page + ':' + #param.pageSize + ':' + #param.searchStr", expire = 600)
     public PageResult<ProblemVO> getProblemList(QueryProblemsParam param) {
         if (param.getDifficulties() != null && !param.getDifficulties().isEmpty()){
             param.setDifficulties(param.getDifficulties().stream().sorted().toList());
         }
-        String cacheKey = "problem:" + param.getDifficulties() + ":page:" + param.getPage() + ":size:" + param.getPageSize();
-        if (redisUtil.hasKey(cacheKey)) {
-            PageResult<ProblemVO> pageResult = (PageResult<ProblemVO>) redisUtil.get(cacheKey);
-            redisUtil.expire(cacheKey, 600);
-            log.info("从缓存中获取题目数据, key:{}", cacheKey);
-            return pageResult;
-        }
+        
         Page<SysProblem> page = page(
                 new Page<>(param.getPage(), param.getPageSize()),
                 new LambdaQueryWrapper<SysProblem>()
@@ -74,6 +73,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
                         )
                         .orderByAsc(SysProblem::getCustomId)
         );
+        
         List<ProblemVO> collect = page.getRecords().stream().map(item -> {
             ProblemVO vo = new ProblemVO();
             vo.setId(item.getId());
@@ -83,10 +83,8 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
             vo.setDifficulty(item.getDifficulty());
             return vo;
         }).toList();
-        PageResult<ProblemVO> pageResult = new PageResult<>(page.getTotal(), collect);
-        log.info("从数据库中获取题目数据, key:{}", cacheKey);
-        redisUtil.set(cacheKey, pageResult, 600);
-        return pageResult;
+        
+        return new PageResult<>(page.getTotal(), collect);
     }
 
     /**
@@ -101,17 +99,18 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
      */
 
     @Override
+    @Cache(value = "problem::url", key = "#id", expire = 3600)
     public ProblemUrlVO getProblemUrl(Long id) {
-        return new ProblemUrlVO(getBaseMapper().selectById(id).getUrl());
+        SysProblem problem = getBaseMapper().selectById(id);
+        BusinessException.throwIfNull(problem, GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
+        return new ProblemUrlVO(problem.getUrl());
     }
 
     @Override
     public ProblemUrlVO getRandomProblem() {
         // 使用分页查询获取随机记录
         Long count = getBaseMapper().selectCount(new LambdaQueryWrapper<SysProblem>());
-        if (count == 0) {
-            throw new ServerException(GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
-        }
+        BusinessException.throwIf(count == 0, GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
         
         // 生成随机页码（每页1条记录）
         int randomPage = ThreadLocalRandom.current().nextInt(1, count.intValue() + 1);
@@ -123,9 +122,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
                 .orderByAsc(SysProblem::getId)
         );
         
-        if (page.getRecords().isEmpty()) {
-            throw new ServerException(GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
-        }
+        BusinessException.throwIf(page.getRecords().isEmpty(), GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
         
         return new ProblemUrlVO(page.getRecords().getFirst().getUrl());
     }

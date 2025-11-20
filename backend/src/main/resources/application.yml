@@ -30,6 +30,28 @@ mybatis-plus:
       logic-not-delete-value: 0
   mapper-locations: classpath*:mapper/*.xml
 
+# 缓存配置
+cache:
+  enabled: ${CACHE_ENABLED:true}
+  default-expire: ${CACHE_DEFAULT_EXPIRE:1800}
+  cache-null: ${CACHE_NULL:false}
+  warmup:
+    enabled: ${CACHE_WARMUP_ENABLED:true}
+    delay: ${CACHE_WARMUP_DELAY:30}
+    problem-count: ${CACHE_WARMUP_PROBLEM_COUNT:10}
+    page-count: ${CACHE_WARMUP_PAGE_COUNT:3}
+  monitor:
+    enabled: ${CACHE_MONITOR_ENABLED:true}
+    stats-retention: ${CACHE_STATS_RETENTION:3600}
+    detailed-log: ${CACHE_DETAILED_LOG:false}
+  expire:
+    problem-list: ${CACHE_EXPIRE_PROBLEM_LIST:600}
+    problem-detail: ${CACHE_EXPIRE_PROBLEM_DETAIL:1800}
+    problem-url: ${CACHE_EXPIRE_PROBLEM_URL:3600}
+    random-problem: ${CACHE_EXPIRE_RANDOM_PROBLEM:300}
+    user: ${CACHE_EXPIRE_USER:900}
+    stats: ${CACHE_EXPIRE_STATS:300}
+
 # 日志配置
 logging:
   level:
