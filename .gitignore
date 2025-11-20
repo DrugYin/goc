@@ -1,0 +1,42 @@
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Log files
+logs/
+*.log
+*.log.*
+
+# Backend specific
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/*.class
+
+# Frontend specific
+front/node_modules/
+front/dist/
+front/.env.local
+front/.env.*.local
+front/npm-debug.log*
+front/yarn-debug.log*
+front/yarn-error.log*
+front/pnpm-debug.log*
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Build artifacts
+build/
+target/
+dist/
