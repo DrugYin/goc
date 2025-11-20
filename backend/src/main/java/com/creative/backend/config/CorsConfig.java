@@ -16,9 +16,13 @@ public class CorsConfig {
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
         
-        // 允许的域名，*表示允许所有域名
-        config.addAllowedOrigin("http://localhost:8081");
-        config.addAllowedOrigin("http://127.0.0.1:8081");
+        // 允许的域名，添加常用开发端口
+        config.addAllowedOrigin("http://localhost:3000");
+        config.addAllowedOrigin("http://127.0.0.1:3000");
+        config.addAllowedOrigin("http://localhost:5173");
+        config.addAllowedOrigin("http://127.0.0.1:5173");
+        config.addAllowedOrigin("http://localhost:8080");
+        config.addAllowedOrigin("http://127.0.0.1:8080");
         
         // 允许的请求方法
         config.addAllowedMethod("*");

@@ -14,7 +14,7 @@ public class ResponseResult<T> {
 
     private Long code;
 
-    private T result;
+    private T data;
 
     private String message;
 
@@ -22,7 +22,7 @@ public class ResponseResult<T> {
         return new ResponseResult<>(){{
             setCode(code);
             setMessage(message);
-            setResult(result);
+            setData(result);
         }};
     }
 

@@ -18,4 +18,6 @@ public interface SysProblemService extends IService<SysProblem> {
 
     ProblemUrlVO getProblemUrl(Long id);
 
+    ProblemUrlVO getRandomProblem();
+
 }

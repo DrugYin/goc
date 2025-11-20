@@ -8,6 +8,8 @@ import com.creative.backend.controller.problem.vo.ProblemUrlVO;
 import com.creative.backend.controller.problem.vo.ProblemVO;
 import com.creative.backend.domain.SysProblem;
 import com.creative.backend.pojo.PageResult;
+import com.creative.backend.pojo.exception.ServerException;
+import com.creative.backend.pojo.exception.enums.GlobalErrorCodeEnum;
 import com.creative.backend.service.SysProblemService;
 import com.creative.backend.mapper.SysProblemMapper;
 import com.creative.backend.utils.RedisUtil;
@@ -17,6 +19,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
 * @author Barbuda
@@ -99,8 +102,32 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
 
     @Override
     public ProblemUrlVO getProblemUrl(Long id) {
-        SysProblem sysProblem = getBaseMapper().selectById(id);
-        return new ProblemUrlVO(sysProblem.getUrl());
+        return new ProblemUrlVO(getBaseMapper().selectById(id).getUrl());
+    }
+
+    @Override
+    public ProblemUrlVO getRandomProblem() {
+        // 使用分页查询获取随机记录
+        Long count = getBaseMapper().selectCount(new LambdaQueryWrapper<SysProblem>());
+        if (count == 0) {
+            throw new ServerException(GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
+        }
+        
+        // 生成随机页码（每页1条记录）
+        int randomPage = ThreadLocalRandom.current().nextInt(1, count.intValue() + 1);
+        
+        // 使用分页查询获取随机记录
+        Page<SysProblem> page = getBaseMapper().selectPage(
+            new Page<>(randomPage, 1),
+            new LambdaQueryWrapper<SysProblem>()
+                .orderByAsc(SysProblem::getId)
+        );
+        
+        if (page.getRecords().isEmpty()) {
+            throw new ServerException(GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
+        }
+        
+        return new ProblemUrlVO(page.getRecords().getFirst().getUrl());
     }
 }
 

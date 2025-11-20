@@ -6,7 +6,7 @@ const config = {
     withCredentials: false
   },
   production: {
-    baseURL: process.env.VUE_APP_API_BASE_URL || '待定',
+    baseURL: process.env.VUE_APP_API_BASE_URL || 'http://localhost:8088',
     timeout: 15000,
     withCredentials: true
   }
@@ -14,7 +14,7 @@ const config = {
 
 // 根据环境获取配置
 export const getConfig = () => {
-  const env = process.env.VUE_APP_ENV || 'development'
+  const env = process.env.NODE_ENV || 'development'
   return config[env] || config.development
 }
 

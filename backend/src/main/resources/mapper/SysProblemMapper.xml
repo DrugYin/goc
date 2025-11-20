@@ -20,7 +20,5 @@
         status,url,difficulty,
         gmt_create,gmt_modified
     </sql>
-    <select id="selectById" resultType="com.creative.backend.domain.SysProblem">
-        select * from sys_problem where id = #{id}
-    </select>
+
 </mapper>

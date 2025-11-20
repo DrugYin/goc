@@ -13,8 +13,6 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface SysProblemMapper extends BaseMapper<SysProblem> {
 
-    SysProblem selectById(Long id);
-
 }
 
 

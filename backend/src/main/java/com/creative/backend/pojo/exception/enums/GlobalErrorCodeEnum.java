@@ -14,6 +14,7 @@ import lombok.Getter;
 public enum GlobalErrorCodeEnum implements IErrorCode {
     SUCCESS(200L, "成功"),
     FAILED(400L, "失败"),
+    PROBLEM_NOT_FOUND(404L, "题目不存在")
     ;
 
     private final Long code;

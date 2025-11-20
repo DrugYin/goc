@@ -139,33 +139,108 @@ cd goc
 
 ### 2. 配置环境变量
 
-创建环境配置文件：
+#### 方法1：使用环境变量文件（推荐）
 
 ```bash
-# 创建后端环境配置文件
-cat > backend/.env << EOF
+# 复制环境变量模板
+cp .env.example .env
+
+# 编辑环境变量文件
+vim .env
+
+# 或者创建自定义环境变量文件
+cat > .env << EOF
+# Spring环境配置
+SPRING_PROFILES_ACTIVE=prod
+
 # 数据库配置
-SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/goc_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-SPRING_DATASOURCE_USERNAME=goc_user
-SPRING_DATASOURCE_PASSWORD=goc123456
+MYSQL_HOST=mysql
+MYSQL_PORT=3306
+MYSQL_DATABASE=goc_db
+MYSQL_USERNAME=goc_user
+MYSQL_PASSWORD=goc123456
 
 # Redis配置
-SPRING_REDIS_HOST=redis
-SPRING_REDIS_PORT=6379
+REDIS_HOST=redis
+REDIS_PORT=6379
+REDIS_DATABASE=1
+REDIS_PASSWORD=
 
 # 应用配置
 SERVER_PORT=8088
-SPRING_PROFILES_ACTIVE=prod
+BACKEND_PORT=8088
+FRONTEND_PORT=80
+LOG_LEVEL=INFO
+WEB_LOG_LEVEL=WARN
 EOF
 
 # 创建前端环境配置文件
 cat > front/.env.production << EOF
-VUE_APP_API_BASE_URL=http://your-server-ip:8088/api
+# 生产环境配置
+NODE_ENV=production
+VUE_APP_API_BASE_URL=http://your-server-ip:8088
 VUE_APP_TITLE=GoC Problems
+VUE_APP_MOCK=false
+VUE_APP_LOG_LEVEL=error
+EOF
+
+# 前端环境变量说明
+# 开发环境：front/.env.development
+# 测试环境：front/.env.test  
+# 生产环境：front/.env.production
+# 本地覆盖：front/.env.local（不提交到版本控制）
+
+# 注意：Docker部署时，前端环境变量通过docker-compose.yml传递
+# 无需手动创建front/.env.production文件
+```
+
+#### 方法2：连接外部数据库
+
+```bash
+# 如果使用外部MySQL和Redis，修改.env文件
+cat > .env << EOF
+SPRING_PROFILES_ACTIVE=prod
+
+# 外部MySQL配置
+MYSQL_HOST=your-mysql-server-ip
+MYSQL_PORT=3306
+MYSQL_DATABASE=your_database
+MYSQL_USERNAME=your_username
+MYSQL_PASSWORD=your_password
+
+# 外部Redis配置
+REDIS_HOST=your-redis-server-ip
+REDIS_PORT=6379
+REDIS_PASSWORD=your_redis_password
+
+# 应用配置
+SERVER_PORT=8088
+BACKEND_PORT=8088
+FRONTEND_PORT=80
 EOF
 ```
 
-### 3. 构建项目
+### 3. 启动服务
+
+```bash
+# 启动所有服务（会自动构建前端镜像）
+docker-compose up -d --build
+
+# 查看服务状态
+docker-compose ps
+
+# 查看日志
+docker-compose logs -f
+
+# 查看特定服务日志
+docker-compose logs -f backend
+docker-compose logs -f frontend
+
+# 重新构建前端（如果修改了环境变量）
+docker-compose up -d --build frontend
+```
+
+### 4. 构建项目（可选，用于本地开发）
 
 #### 构建后端
 ```bash
@@ -196,8 +271,10 @@ cd ..
 
 ### 4. 使用 Docker Compose 部署
 
+#### 方法1：使用默认配置
+
 ```bash
-# 启动所有服务
+# 启动所有服务（使用docker-compose.yml中的默认配置）
 sudo docker-compose up -d
 
 # 查看服务状态
@@ -211,6 +288,36 @@ sudo docker-compose logs backend
 sudo docker-compose logs frontend
 sudo docker-compose logs mysql
 sudo docker-compose logs redis
+```
+
+#### 方法2：使用环境变量文件
+
+```bash
+# 使用.env文件启动
+sudo docker-compose --env-file .env up -d
+
+# 查看环境变量加载情况
+sudo docker-compose exec backend env | grep -E "(MYSQL|REDIS|SPRING)"
+```
+
+#### 方法3：命令行指定环境变量
+
+```bash
+# 启动时指定环境变量
+MYSQL_HOST=your-mysql-server \
+MYSQL_PASSWORD=your-password \
+REDIS_HOST=your-redis-server \
+sudo docker-compose up -d
+```
+
+#### 方法4：仅启动特定服务（使用外部数据库）
+
+```bash
+# 如果使用外部数据库，只启动Redis和应用
+sudo docker-compose up -d redis backend
+
+# 或者只启动应用（所有服务都使用外部）
+sudo docker-compose up -d backend frontend
 ```
 
 ### 5. 验证部署
@@ -274,8 +381,8 @@ sudo docker-compose exec redis redis-cli
 ## 📊 服务访问信息
 
 ### 默认端口配置
-- **前端应用**: 80 端口
-- **后端API**: 8088 端口
+- **前端应用**: 80 端口（可通过 `FRONTEND_PORT` 修改）
+- **后端API**: 8088 端口（可通过 `BACKEND_PORT` 修改）
 - **MySQL数据库**: 3306 端口
 - **Redis缓存**: 6379 端口
 
@@ -288,6 +395,17 @@ sudo docker-compose exec redis redis-cli
 - **前端界面**: http://your-server-ip
 - **后端API**: http://your-server-ip:8088/api
 - **API文档**: http://your-server-ip:8088/swagger-ui.html
+
+### 环境配置说明
+- **开发环境**: 使用 `application-dev.yml`，连接本地MySQL/Redis
+- **测试环境**: 使用 `application-test.yml`，支持环境变量覆盖
+- **生产环境**: 使用 `application-prod.yml`，完全依赖环境变量配置
+
+### 配置文件优先级
+1. **系统环境变量** (最高优先级)
+2. **Docker环境变量**
+3. **.env文件**
+4. **配置文件默认值** (最低优先级)
 
 ## 🔒 安全配置
 
@@ -309,13 +427,32 @@ EXIT;
 
 ### 2. 配置 Redis 密码
 
-修改 `docker-compose.yml` 中的 Redis 配置：
+#### 方法1：修改docker-compose.yml
 
 ```yaml
 redis:
   image: redis:7-alpine
   container_name: goc-redis
   command: redis-server --requirepass YourRedisPassword789!
+  ports:
+    - "6379:6379"
+  volumes:
+    - redis_data:/data
+  networks:
+    - goc-network
+```
+
+#### 方法2：使用环境变量（推荐）
+
+```bash
+# 在.env文件中配置
+REDIS_PASSWORD=YourRedisPassword789!
+
+# 修改docker-compose.yml中的Redis服务
+redis:
+  image: redis:7-alpine
+  container_name: goc-redis
+  command: redis-server --requirepass ${REDIS_PASSWORD:}
   ports:
     - "6379:6379"
   volumes:
@@ -411,6 +548,10 @@ sudo netstat -tulpn | grep :8088
 
 # 停止占用端口的进程
 sudo kill -9 <PID>
+
+# 或者修改.env文件中的端口配置
+BACKEND_PORT=8089
+FRONTEND_PORT=8080
 ```
 
 #### 2. 容器启动失败
@@ -433,9 +574,42 @@ sudo docker-compose exec mysql mysql -u root -p -e "SHOW DATABASES;"
 
 # 检查网络连接
 sudo docker-compose exec backend ping mysql
+
+# 检查环境变量配置
+sudo docker-compose exec backend env | grep MYSQL
+
+# 测试数据库连接
+sudo docker-compose exec backend curl -X GET http://localhost:8088/api/problem
 ```
 
-#### 4. 内存不足
+#### 4. Redis连接问题
+```bash
+# 检查Redis服务
+sudo docker-compose exec redis redis-cli ping
+
+# 检查网络连接
+sudo docker-compose exec backend ping redis
+
+# 检查Redis环境变量
+sudo docker-compose exec backend env | grep REDIS
+
+# 测试Redis连接
+sudo docker-compose exec redis redis-cli -h redis -p 6379 ping
+```
+
+#### 5. 配置文件未生效
+```bash
+# 检查Spring环境
+sudo docker-compose exec backend env | grep SPRING_PROFILES_ACTIVE
+
+# 查看配置文件加载日志
+sudo docker-compose logs backend | grep -i "active profiles"
+
+# 检查环境变量加载
+sudo docker-compose exec backend env | grep -E "(MYSQL|REDIS|SPRING)"
+```
+
+#### 6. 内存不足
 ```bash
 # 查看内存使用
 free -h
@@ -447,16 +621,53 @@ sudo docker system prune -a
 sudo systemctl restart docker
 ```
 
+#### 7. 外部服务连接失败
+```bash
+# 检查外部服务连通性
+ping your-mysql-server-ip
+telnet your-mysql-server-ip 3306
+
+# 检查防火墙设置
+sudo ufw status
+
+# 查看网络路由
+sudo docker network ls
+sudo docker network inspect goc_goc-network
+```
+
 ## 📞 技术支持
 
-如果遇到问题，请检查：
-1. 查看服务日志：`sudo docker-compose logs`
-2. 检查网络连接：`ping your-server-ip`
-3. 验证端口开放：`telnet your-server-ip 80`
-4. 查看系统资源：`htop`、`df -h`
+### 配置相关文档
+- **配置指南**: 查看 `CONFIGURATION_GUIDE.md` 了解详细的配置说明
+- **环境变量模板**: 参考 `.env.example` 文件
+- **多环境配置**: 了解 dev/test/prod 环境配置差异
+
+### 故障排查步骤
+1. **查看服务日志**: `sudo docker-compose logs`
+2. **检查网络连接**: `ping your-server-ip`
+3. **验证端口开放**: `telnet your-server-ip 80`
+4. **查看系统资源**: `htop`、`df -h`
+5. **检查环境变量**: `sudo docker-compose exec backend env`
+6. **验证配置加载**: `sudo docker-compose logs backend | grep -i "active profiles"`
+
+### 常用调试命令
+```bash
+# 查看所有环境变量
+sudo docker-compose exec backend env
+
+# 进入容器调试
+sudo docker-compose exec backend bash
+
+# 查看网络配置
+sudo docker network ls
+sudo docker network inspect goc_goc-network
+
+# 查看容器状态
+sudo docker ps -a
+```
 
 ---
 
-**文档版本**: 1.0  
+**文档版本**: 2.0  
 **最后更新**: 2025-11-14  
 **维护者**: GoC Problems Team

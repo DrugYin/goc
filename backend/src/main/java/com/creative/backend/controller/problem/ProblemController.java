@@ -33,4 +33,9 @@ public class ProblemController {
         return ResponseResult.success(problemService.getProblemUrl(id));
     }
 
+    @GetMapping("/random")
+    public ResponseResult<?> getRandomProblem() {
+        return ResponseResult.success(problemService.getRandomProblem());
+    }
+
 }

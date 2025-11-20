@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS sys_problem (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目表';
 
 -- 插入示例数据（可选）
-INSERT IGNORE INTO sys_problem (custom_id, title, url, difficulty) VALUES
-('001', '两数之和', 'https://leetcode.cn/problems/two-sum/', 1),
-('002', '反转链表', 'https://leetcode.cn/problems/reverse-linked-list/', 2),
-('003', '二叉树的中序遍历', 'https://leetcode.cn/problems/binary-tree-inorder-traversal/', 2),
-('004', '最长回文子串', 'https://leetcode.cn/problems/longest-palindromic-substring/', 3),
-('005', '合并K个升序链表', 'https://leetcode.cn/problems/merge-k-sorted-lists/', 4);
+-- INSERT IGNORE INTO sys_problem (custom_id, title, url, difficulty) VALUES
+-- ('001', '两数之和', 'https://leetcode.cn/problems/two-sum/', 1),
+-- ('002', '反转链表', 'https://leetcode.cn/problems/reverse-linked-list/', 2),
+-- ('003', '二叉树的中序遍历', 'https://leetcode.cn/problems/binary-tree-inorder-traversal/', 2),
+-- ('004', '最长回文子串', 'https://leetcode.cn/problems/longest-palindromic-substring/', 3),
+-- ('005', '合并K个升序链表', 'https://leetcode.cn/problems/merge-k-sorted-lists/', 4);

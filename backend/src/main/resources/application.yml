@@ -1,44 +1,40 @@
 spring:
   application:
     name: backend
-  datasource:
-    url: jdbc:mysql://localhost:3306/goc
-    username: root
-    password: 123456
-  jpa:
-    hibernate:
-      ddl-auto: update
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}  # 默认使用dev环境，可通过环境变量修改
+  
+  # 开发工具配置（仅在dev环境生效）
   devtools:
     restart:
       enabled: true
       additional-paths: src/main/java
-  data:
-    redis:
-      # Redis数据库索引（默认为0）
-      database: 1
-      # Redis服务器地址
-      host: 127.0.0.1
-      # Redis服务器连接端口
-      port: 6379
-      # Redis服务器连接密码（默认为空）
-      # password:
-      # 连接超时时间
-      timeout: 10s
-      lettuce:
-        pool:
-          # 连接池最大连接数
-          max-active: 200
-          # 连接池最大阻塞等待时间（使用负值表示没有限制）
-          max-wait: -1ms
-          # 连接池中的最大空闲连接
-          max-idle: 10
-          # 连接池中的最小空闲连接
-          min-idle: 0
+
+# 服务器配置
 server:
-  port: 8088
+  port: ${SERVER_PORT:8088}
   servlet:
     encoding:
       charset: UTF-8
       enabled: true
       force: true
+
+# MyBatis Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:mapper/*.xml
+
+# 日志配置
+logging:
+  level:
+    com.creative.backend: ${LOG_LEVEL:INFO}
+    org.springframework.web: ${WEB_LOG_LEVEL:WARN}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 

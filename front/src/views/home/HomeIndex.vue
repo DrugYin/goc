@@ -7,7 +7,7 @@ const formRef = reactive({
   page: 1,
   pageSize: 20,
   total: 0,
-  difficulties: ['1', '2', '3', '4', '5'],
+  difficulties: [1, 2, 3, 4, 5],
   searchStr: ''
 })
 
@@ -16,14 +16,10 @@ const problemList = ref([])
 const getList = async () => {
   try {
     const res = await problemApis.getProblemList(formRef)
-    console.log('API响应:', res)
     
     // 根据后端实际返回的数据结构调整
-    problemList.value = res.result.data || []
-    formRef.total = res.result.total || 0
-    
-    console.log('题目列表:', problemList.value)
-    console.log('总记录数:', formRef.total)
+    problemList.value = res.data.data || []
+    formRef.total = res.data.total || 0
   } catch (error) {
     console.error('获取题目列表失败:', error)
   }
@@ -36,9 +32,16 @@ const handleSizeChange = (newSize) => {
 
 // 处理题目点击事件
 const handleProblemClick = (problem) => {
-  console.log('点击题目:', problem)
   // 可以在这里添加额外的逻辑，比如统计点击次数等
   // 链接跳转由 el-link 的 href 属性自动处理
+  console.log(problem)
+}
+
+const getRandomProblem = () => {
+  problemApis.getRandomProblem().then(res => {
+    console.log(res)
+    window.open(res.data.url, '_blank')
+  })
 }
 
 // 页面加载时自动获取数据
@@ -68,11 +71,11 @@ onMounted(() => {
         </div>
         <div class="check-group">
           <el-checkbox-group v-model="formRef.difficulties">
-            <el-checkbox label="难度1" value="1" size="large" />
-            <el-checkbox label="难度2" value="2" size="large" />
-            <el-checkbox label="难度3" value="3" size="large" />
-            <el-checkbox label="难度4" value="4" size="large" />
-            <el-checkbox label="难度5" value="5" size="large" />
+            <el-checkbox label="难度1" :value="1" size="large" />
+            <el-checkbox label="难度2" :value="2" size="large" />
+            <el-checkbox label="难度3" :value="3" size="large" />
+            <el-checkbox label="难度4" :value="4" size="large" />
+            <el-checkbox label="难度5" :value="5" size="large" />
           </el-checkbox-group>
         </div>
         <div class="search-btn">
@@ -82,6 +85,16 @@ onMounted(() => {
               size="large"
               @click="getList">
             搜索
+          </el-button>
+        </div>
+        <div class="random-btn">
+          <el-button
+              type="primary"
+              round
+              size="large"
+              @click="getRandomProblem"
+          >
+            随机跳题
           </el-button>
         </div>
       </div>
