@@ -8,6 +8,10 @@
 # OS files
 .DS_Store
 Thumbs.db
+.env
+.env.local
+.env.*.local
+backend/.env
 
 # Log files
 logs/

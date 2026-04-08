@@ -1,14 +1,20 @@
 // 环境配置
+const normalizeBaseURL = (value, fallback) => {
+  const baseURL = value || fallback
+  return baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL
+}
+
 const config = {
   development: {
-    baseURL: process.env.VUE_APP_API_BASE_URL || 'http://localhost:8088',
+    baseURL: normalizeBaseURL(process.env.VUE_APP_API_BASE_URL, '/api'),
     timeout: 10000,
-    withCredentials: false
+    withCredentials: false,
+    proxyTarget: process.env.VUE_APP_DEV_PROXY_TARGET || 'http://localhost:8088'
   },
   production: {
-    baseURL: process.env.VUE_APP_API_BASE_URL || 'http://localhost:8088',
+    baseURL: normalizeBaseURL(process.env.VUE_APP_API_BASE_URL, '/api'),
     timeout: 15000,
-    withCredentials: true
+    withCredentials: false
   }
 }
 

@@ -1,4 +1,6 @@
 const { defineConfig } = require('@vue/cli-service')
+const apiBaseURL = (process.env.VUE_APP_API_BASE_URL || '/api').replace(/\/$/, '')
+const proxyTarget = process.env.VUE_APP_DEV_PROXY_TARGET || 'http://localhost:8088'
 
 module.exports = defineConfig({
   transpileDependencies: true,
@@ -17,11 +19,11 @@ module.exports = defineConfig({
     hot: true,
     open: true, // 自动打开浏览器
     proxy: {
-      '/api': {
-        target: process.env.VUE_APP_API_BASE_URL || 'http://localhost:8088',
+      [apiBaseURL]: {
+        target: proxyTarget,
         changeOrigin: true,
         pathRewrite: {
-          '^/api': ''  // 移除/api前缀，转发到后端根路径
+          [`^${apiBaseURL}`]: ''  // 移除统一 API 前缀，转发到后端根路径
         }
       }
     }

@@ -19,7 +19,7 @@
 - `backend/src/main/java/com/creative/backend/controller/CacheController.java`：当前工作树中唯一仍存在的控制器，提供缓存管理接口。
 - `backend/src/main/java/com/creative/backend/service/`：缓存服务接口与实现。
 - `backend/src/main/java/com/creative/backend/utils/RedisUtil.java`：Redis 常用操作封装。
-- `backend/src/main/java/com/creative/backend/client/CloudBaseClient.java`：腾讯云开发 HTTP 客户端，当前为新引入代码。
+- `backend/src/main/java/com/creative/backend/client/CloudBaseClient.java`：腾讯云开发 HTTP 客户端，现已改为读取环境变量或 `backend/.env`。
 - `backend/src/main/resources/`：Spring 多环境配置和日志配置。
 - `front/src/views/home/HomeIndex.vue`：当前唯一业务页面，题目列表与随机跳题入口。
 - `front/src/api/problem.js`：题目相关接口封装。
@@ -96,7 +96,7 @@
 - HTTP 能力统一走 `front/src/utils/request.js`。
 - UI 组件优先复用 Element Plus。
 - 页面主入口是 `front/src/views/home/HomeIndex.vue`。
-- 路由目前使用 `createMemoryHistory()`，这是当前代码真实状态；如果要做正常浏览器路由，需要评估是否应改为 `createWebHistory()`。
+- 路由当前使用 `createWebHashHistory()`，优先适配 CloudBase 静态网站托管的默认行为。
 - 当前首页没有独立状态管理，页面状态由 `reactive` 和 `ref` 直接维护。
 
 ## 8. 运行与构建
@@ -119,7 +119,7 @@
 
 ## 9. 当前风险与注意事项
 
-- `backend/src/main/java/com/creative/backend/client/.env` 和 `CloudBaseClient.java` 中存在云开发环境 ID 与访问令牌，属于敏感信息，不应继续硬编码或提交。
+- `CloudBaseClient.java` 依赖 `CLOUDBASE_ENV_ID` 与 `CLOUDBASE_ACCESS_TOKEN`，部署或本地调试时应通过运行环境变量或 `backend/.env` 提供。
 - `BackendApplicationTests` 不是纯单元测试，当前会直接请求云函数 `searchStudents`，运行测试依赖真实外部网络与凭据。
 - `backend/pom.xml` 中声明 `java.version=21`，但 `maven-compiler-plugin` 的 `source/target` 仍是 `9`，存在构建配置不一致风险。
 - `CacheWarmupServiceImpl` 目前为空实现，缓存预热接口已暴露，但业务预热逻辑未完成。

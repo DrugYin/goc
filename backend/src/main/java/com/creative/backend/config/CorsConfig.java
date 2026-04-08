@@ -6,40 +6,50 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * CORS跨域配置
  */
 @Configuration
 public class CorsConfig {
 
+    private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080"
+    );
+
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
-        
-        // 允许的域名，添加常用开发端口
-        config.addAllowedOrigin("http://localhost:3000");
-        config.addAllowedOrigin("http://127.0.0.1:3000");
-        config.addAllowedOrigin("http://localhost:5173");
-        config.addAllowedOrigin("http://127.0.0.1:5173");
-        config.addAllowedOrigin("http://localhost:8080");
-        config.addAllowedOrigin("http://127.0.0.1:8080");
-        
-        // 允许的请求方法
+
+        resolveAllowedOrigins().forEach(config::addAllowedOriginPattern);
+
         config.addAllowedMethod("*");
-        
-        // 允许的请求头
         config.addAllowedHeader("*");
-        
-        // 允许携带认证信息（如cookies）
         config.setAllowCredentials(true);
-        
-        // 预检请求的缓存时间（秒）
         config.setMaxAge(3600L);
-        
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        // 对所有路径应用CORS配置
         source.registerCorsConfiguration("/**", config);
-        
+
         return new CorsFilter(source);
+    }
+
+    private List<String> resolveAllowedOrigins() {
+        String configuredOrigins = System.getenv("CORS_ALLOWED_ORIGINS");
+        if (configuredOrigins == null || configuredOrigins.trim().isEmpty()) {
+            return DEFAULT_ALLOWED_ORIGINS;
+        }
+
+        return Arrays.stream(configuredOrigins.split(","))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
     }
 }
