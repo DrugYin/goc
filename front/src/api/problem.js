@@ -2,10 +2,10 @@ import request from '@/utils/request'
 
 export const problemApis = {
 
-  getProblemList: (params) => request.get('/api/problem', { params }),
+  getProblemList: (params) => request.get('/problem', { params }),
 
-  getProblemUrl: (id) => request.get(`/api/problem/getUrl/${id}`),
+  getProblemUrl: (id) => request.get(`/problem/getUrl/${id}`),
 
-  getRandomProblem: () => request.get('/api/problem/random'),
+  getRandomProblem: () => request.get('/problem/random'),
 
 }

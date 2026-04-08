@@ -4,9 +4,7 @@ import { ElMessage } from 'element-plus'
 
 // 创建axios实例
 const service = axios.create({
-  // 开发环境不设置baseURL，使用代理
-  // 生产环境设置baseURL
-  baseURL: process.env.NODE_ENV === 'production' ? currentConfig.baseURL : undefined,
+  baseURL: currentConfig.baseURL,
   timeout: currentConfig.timeout,
   withCredentials: currentConfig.withCredentials
 })
