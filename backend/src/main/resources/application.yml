@@ -3,6 +3,8 @@ spring:
     name: backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}  # 默认使用dev环境，可通过环境变量修改
+  autoconfigure:
+    exclude: ${SPRING_AUTOCONFIGURE_EXCLUDE:}
   
   # 开发工具配置（仅在dev环境生效）
   devtools:
@@ -60,3 +62,7 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 
+management:
+  health:
+    redis:
+      enabled: ${CACHE_ENABLED:true}
