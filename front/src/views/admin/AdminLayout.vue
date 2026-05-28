@@ -9,8 +9,12 @@ const routes = ref([])
 const activePath = computed(() => route.path)
 
 onMounted(async () => {
-  const res = await adminApis.getRoutes()
-  routes.value = res.data || []
+  try {
+    const res = await adminApis.getRoutes()
+    routes.value = res.data || []
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 })
 </script>
 

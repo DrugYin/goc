@@ -19,6 +19,8 @@ const register = async () => {
     await authApis.register(form)
     ElMessage.success('注册成功，请登录')
     router.push('/login')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
   } finally {
     loading.value = false
   }

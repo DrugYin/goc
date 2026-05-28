@@ -73,7 +73,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !isLoggedIn()) {
+  if (to.meta.requiresAuth && !isLoggedIn.value) {
     return {
       name: 'login',
       query: { redirect: to.fullPath }

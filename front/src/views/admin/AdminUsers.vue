@@ -31,6 +31,8 @@ const updateStatus = async (row) => {
   try {
     await adminApis.updateUserStatus(row.id, row.status)
     ElMessage.success('状态已更新')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
   } finally {
     await loadUsers()
   }
@@ -45,10 +47,14 @@ const openRoleDialog = (row) => {
 }
 
 const saveRoles = async () => {
-  await adminApis.updateUserRoles(activeUser.value.id, selectedRoleIds.value)
-  ElMessage.success('角色已更新')
-  roleDialogVisible.value = false
-  await loadUsers()
+  try {
+    await adminApis.updateUserRoles(activeUser.value.id, selectedRoleIds.value)
+    ElMessage.success('角色已更新')
+    roleDialogVisible.value = false
+    await loadUsers()
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 }
 
 const openPasswordDialog = (row) => {
@@ -58,9 +64,13 @@ const openPasswordDialog = (row) => {
 }
 
 const savePassword = async () => {
-  await adminApis.resetUserPassword(activeUser.value.id, resetPassword.value)
-  ElMessage.success('密码已重置')
-  passwordDialogVisible.value = false
+  try {
+    await adminApis.resetUserPassword(activeUser.value.id, resetPassword.value)
+    ElMessage.success('密码已重置')
+    passwordDialogVisible.value = false
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 }
 
 const deleteUser = async (row) => {
@@ -68,6 +78,8 @@ const deleteUser = async (row) => {
   try {
     await adminApis.deleteUser(row.id)
     ElMessage.success('用户已删除')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
   } finally {
     await loadUsers()
   }

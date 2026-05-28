@@ -52,34 +52,50 @@ const openEditDialog = (row) => {
 }
 
 const saveRole = async () => {
-  if (editingRole.value) {
-    await adminApis.updateRole(roleForm.value)
-  } else {
-    await adminApis.createRole(roleForm.value)
+  try {
+    if (editingRole.value) {
+      await adminApis.updateRole(roleForm.value)
+    } else {
+      await adminApis.createRole(roleForm.value)
+    }
+    ElMessage.success('角色已保存')
+    roleDialogVisible.value = false
+    await loadRoles()
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
   }
-  ElMessage.success('角色已保存')
-  roleDialogVisible.value = false
-  await loadRoles()
 }
 
 const deleteRole = async (row) => {
   await ElMessageBox.confirm(`确认删除角色 ${row.name}？`, '删除确认', { type: 'warning' })
-  await adminApis.deleteRole(row.id)
-  ElMessage.success('角色已删除')
-  await loadRoles()
+  try {
+    await adminApis.deleteRole(row.id)
+    ElMessage.success('角色已删除')
+    await loadRoles()
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 }
 
 const openRouteDialog = async (row) => {
-  editingRole.value = row
-  const res = await adminApis.getRoleRoutes(row.id)
-  checkedRouteIds.value = res.data || []
-  routeDialogVisible.value = true
+  try {
+    editingRole.value = row
+    const res = await adminApis.getRoleRoutes(row.id)
+    checkedRouteIds.value = res.data || []
+    routeDialogVisible.value = true
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 }
 
 const saveRoleRoutes = async () => {
-  await adminApis.updateRoleRoutes(editingRole.value.id, checkedRouteIds.value)
-  ElMessage.success('路由权限已保存')
-  routeDialogVisible.value = false
+  try {
+    await adminApis.updateRoleRoutes(editingRole.value.id, checkedRouteIds.value)
+    ElMessage.success('路由权限已保存')
+    routeDialogVisible.value = false
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 }
 
 onMounted(loadRoles)

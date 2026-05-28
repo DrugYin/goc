@@ -1,10 +1,10 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
-import { clearAuthSession, getCurrentUser, hasAdminRole, isLoggedIn } from '@/utils/auth'
+import { authState, clearAuthSession, hasAdminRole, isLoggedIn } from '@/utils/auth'
 
 const router = useRouter()
-const user = computed(() => getCurrentUser())
+const user = computed(() => authState.user)
 
 const logout = () => {
   clearAuthSession()
@@ -20,10 +20,10 @@ const logout = () => {
     </div>
     <div class="actions">
       <el-button text @click="router.push({ name: 'home' })">题库</el-button>
-      <el-button v-if="isLoggedIn() && hasAdminRole()" text @click="router.push('/admin')">后台</el-button>
-      <el-button v-if="!isLoggedIn()" text @click="router.push('/login')">登录</el-button>
-      <el-button v-if="!isLoggedIn()" type="primary" @click="router.push('/register')">注册</el-button>
-      <el-dropdown v-if="isLoggedIn()">
+      <el-button v-if="isLoggedIn && hasAdminRole" text @click="router.push('/admin')">后台</el-button>
+      <el-button v-if="!isLoggedIn" text @click="router.push('/login')">登录</el-button>
+      <el-button v-if="!isLoggedIn" type="primary" @click="router.push('/register')">注册</el-button>
+      <el-dropdown v-if="isLoggedIn">
         <span class="user-name">{{ user?.nickname || user?.username }}</span>
         <template #dropdown>
           <el-dropdown-menu>

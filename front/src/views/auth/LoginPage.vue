@@ -20,6 +20,8 @@ const login = async () => {
     setAuthSession(res.data)
     ElMessage.success('登录成功')
     router.push(route.query.redirect || '/home')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
   } finally {
     loading.value = false
   }

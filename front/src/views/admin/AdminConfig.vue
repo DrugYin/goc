@@ -17,8 +17,12 @@ const loadConfigs = async () => {
 }
 
 const saveConfig = async (row) => {
-  await adminApis.updateConfig(row)
-  ElMessage.success('配置已保存')
+  try {
+    await adminApis.updateConfig(row)
+    ElMessage.success('配置已保存')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
 }
 
 onMounted(loadConfigs)

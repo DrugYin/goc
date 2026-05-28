@@ -58,20 +58,28 @@ const openEditDialog = (row) => {
 }
 
 const saveRoute = async () => {
-  if (editingRoute.value) {
-    await adminApis.updateRoute(routeForm.value)
-  } else {
-    await adminApis.createRoute(routeForm.value)
+  try {
+    if (editingRoute.value) {
+      await adminApis.updateRoute(routeForm.value)
+    } else {
+      await adminApis.createRoute(routeForm.value)
+    }
+    ElMessage.success('路由已保存')
+    dialogVisible.value = false
+    await loadRoutes()
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
   }
-  ElMessage.success('路由已保存')
-  dialogVisible.value = false
-  await loadRoutes()
 }
 
 const deleteRoute = async (row) => {
   await ElMessageBox.confirm(`确认删除路由 ${row.title}？`, '删除确认', { type: 'warning' })
-  await adminApis.deleteRoute(row.id)
-  ElMessage.success('路由已删除')
+  try {
+    await adminApis.deleteRoute(row.id)
+    ElMessage.success('路由已删除')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
   await loadRoutes()
 }
 
