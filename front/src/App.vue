@@ -1,13 +1,11 @@
 <script setup>
-// import HeaderNav from '@/components/HeaderNav.vue'
+import HeaderNav from '@/components/HeaderNav.vue'
 import { RouterView } from 'vue-router'
 </script>
 
 <template>
   <div class="main">
-<!--    <div class="header">-->
-<!--      <HeaderNav />-->
-<!--    </div>-->
+    <HeaderNav />
     <el-scrollbar height="100vh">
       <div class="content">
         <RouterView />
@@ -30,7 +28,7 @@ import { RouterView } from 'vue-router'
   position: relative;
   max-width: 100%;
   width: 100%;
-  min-height: 100vh;
+  min-height: calc(100vh - 52px);
   min-width: 320px;
   padding: 0;
   margin: 0;
