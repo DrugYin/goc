@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { isLoggedIn } from '@/utils/auth'
 
 const routes = [
   {
@@ -9,6 +10,59 @@ const routes = [
     path: '/home',
     name: 'home',
     component: () => import('@/views/home/HomeIndex.vue')
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/auth/LoginPage.vue')
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/auth/RegisterPage.vue')
+  },
+  {
+    path: '/403',
+    name: 'forbidden',
+    component: () => import('@/views/error/ForbiddenPage.vue')
+  },
+  {
+    path: '/admin',
+    component: () => import('@/views/admin/AdminLayout.vue'),
+    meta: { requiresAuth: true },
+    redirect: '/admin/dashboard',
+    children: [
+      {
+        path: 'dashboard',
+        name: 'AdminDashboard',
+        component: () => import('@/views/admin/AdminDashboard.vue')
+      },
+      {
+        path: 'users',
+        name: 'AdminUsers',
+        component: () => import('@/views/admin/AdminUsers.vue')
+      },
+      {
+        path: 'roles',
+        name: 'AdminRoles',
+        component: () => import('@/views/admin/AdminRoles.vue')
+      },
+      {
+        path: 'routes',
+        name: 'AdminRoutes',
+        component: () => import('@/views/admin/AdminRoutes.vue')
+      },
+      {
+        path: 'config',
+        name: 'AdminConfig',
+        component: () => import('@/views/admin/AdminConfig.vue')
+      },
+      {
+        path: 'audit-logs',
+        name: 'AdminAuditLogs',
+        component: () => import('@/views/admin/AdminAuditLogs.vue')
+      }
+    ]
   }
 ]
 
@@ -16,6 +70,15 @@ const router = createRouter({
   // 使用 hash 路由，避免静态托管额外配置 history 回退规则
   history: createWebHashHistory(),
   routes,
+})
+
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !isLoggedIn()) {
+    return {
+      name: 'login',
+      query: { redirect: to.fullPath }
+    }
+  }
 })
 
 export default router;

@@ -1,7 +1,15 @@
 <script setup>
 import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { clearAuthSession, getCurrentUser, hasAdminRole, isLoggedIn } from '@/utils/auth'
 
 const router = useRouter()
+const user = computed(() => getCurrentUser())
+
+const logout = () => {
+  clearAuthSession()
+  router.push({ name: 'home' })
+}
 
 </script>
 
@@ -9,6 +17,20 @@ const router = useRouter()
   <div class="main">
     <div class="logo" @click="router.push({name: 'home'})">
       <span>题目列表</span>
+    </div>
+    <div class="actions">
+      <el-button text @click="router.push({ name: 'home' })">题库</el-button>
+      <el-button v-if="isLoggedIn() && hasAdminRole()" text @click="router.push('/admin')">后台</el-button>
+      <el-button v-if="!isLoggedIn()" text @click="router.push('/login')">登录</el-button>
+      <el-button v-if="!isLoggedIn()" type="primary" @click="router.push('/register')">注册</el-button>
+      <el-dropdown v-if="isLoggedIn()">
+        <span class="user-name">{{ user?.nickname || user?.username }}</span>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="logout">退出登录</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
   </div>
 </template>
@@ -27,5 +49,15 @@ const router = useRouter()
    display: flex;
    align-items: center;
    cursor: pointer;
+   font-weight: 700;
+ }
+ .actions {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+ }
+ .user-name {
+   cursor: pointer;
+   color: #303133;
  }
 </style>

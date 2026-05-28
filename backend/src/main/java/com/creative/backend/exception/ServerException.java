@@ -1,6 +1,7 @@
 package com.creative.backend.exception;
 
 import com.creative.backend.exception.IErrorCode;
+import com.creative.backend.exception.enums.GlobalErrorCodeEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -23,6 +24,7 @@ public class ServerException extends RuntimeException {
 
     public ServerException(String message) {
         super(message);
+        this.code = GlobalErrorCodeEnum.FAILED.getCode();
         this.message = message;
     }
 
