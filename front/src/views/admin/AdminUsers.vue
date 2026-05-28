@@ -143,15 +143,6 @@ onMounted(loadUsers)
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.page-head h2 {
-  margin: 0;
-}
 .role-list {
   display: grid;
   gap: 10px;

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, provide, ref } from 'vue'
 import { useRoute, RouterView } from 'vue-router'
 import { adminApis } from '@/api/admin'
 
@@ -7,6 +7,9 @@ const route = useRoute()
 const routes = ref([])
 
 const activePath = computed(() => route.path)
+const visibleRoutes = computed(() => routes.value.filter(item => item.visible))
+
+provide('adminRoutes', routes)
 
 onMounted(async () => {
   try {
@@ -24,7 +27,7 @@ onMounted(async () => {
       <div class="sidebar-title">GoC Admin</div>
       <el-menu :default-active="activePath" router>
         <el-menu-item
-            v-for="item in routes.filter(item => item.visible)"
+            v-for="item in visibleRoutes"
             :key="item.id"
             :index="item.path"
         >
@@ -69,5 +72,17 @@ onMounted(async () => {
     border-right: 0;
     border-bottom: 1px solid #dcdfe6;
   }
+}
+</style>
+
+<style>
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.page-head h2 {
+  margin: 0;
 }
 </style>

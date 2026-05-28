@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
 @TableName("sys_role")
 public class SysRole {
 
+    public static final String SUPER_ADMIN = "SUPER_ADMIN";
+    public static final String USER = "USER";
+
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 

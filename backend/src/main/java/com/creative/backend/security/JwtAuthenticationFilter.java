@@ -1,5 +1,6 @@
 package com.creative.backend.security;
 
+import com.creative.backend.domain.SysRole;
 import com.creative.backend.domain.SysUser;
 import com.creative.backend.mapper.SysUserMapper;
 import com.creative.backend.security.vo.TokenClaims;
@@ -24,7 +25,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final int ENABLED_STATUS = 1;
 
     private final JwtService jwtService;
     private final SysUserMapper userMapper;
@@ -47,17 +47,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
             SysUser user = userMapper.selectById(claims.userId());
-            if (user == null || user.getStatus() == null || user.getStatus() != ENABLED_STATUS) {
+            if (user == null || user.getStatus() == null || user.getStatus() != SysUser.ENABLED) {
                 return;
             }
-            List<String> roles = userRoleService.getEnabledRoleCodesByUserId(user.getId());
-            List<SimpleGrantedAuthority> authorities = new ArrayList<>(roles.stream()
+            List<SysRole> roles = userRoleService.getEnabledRolesByUserId(user.getId());
+            List<String> roleCodes = roles.stream().map(SysRole::getCode).toList();
+            List<SimpleGrantedAuthority> authorities = new ArrayList<>(roleCodes.stream()
                     .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                     .toList());
-            if (userRoleService.hasAdminAccess(user.getId())) {
+            if (roles.stream().anyMatch(r -> Boolean.TRUE.equals(r.getAdminAccess()))) {
                 authorities.add(new SimpleGrantedAuthority("ADMIN_ACCESS"));
             }
-            CurrentUser principal = new CurrentUser(user.getId(), user.getUsername(), roles);
+            CurrentUser principal = new CurrentUser(user.getId(), user.getUsername(), roleCodes);
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(principal, null, authorities);
             SecurityContextHolder.getContext().setAuthentication(authentication);

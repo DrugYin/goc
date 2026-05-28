@@ -1,11 +1,11 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { inject, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus, Refresh, Setting } from '@element-plus/icons-vue'
 import { adminApis } from '@/api/admin'
 
+const routes = inject('adminRoutes', ref([]))
 const rows = ref([])
-const routes = ref([])
 const loading = ref(false)
 const roleDialogVisible = ref(false)
 const routeDialogVisible = ref(false)
@@ -22,12 +22,8 @@ const roleForm = ref({
 const loadRoles = async () => {
   loading.value = true
   try {
-    const [roleRes, routeRes] = await Promise.all([
-      adminApis.getRoles(),
-      adminApis.getRoutes()
-    ])
+    const roleRes = await adminApis.getRoles()
     rows.value = roleRes.data || []
-    routes.value = routeRes.data || []
   } finally {
     loading.value = false
   }
@@ -183,15 +179,6 @@ onMounted(loadRoles)
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.page-head h2 {
-  margin: 0;
-}
 .actions {
   display: flex;
   gap: 10px;

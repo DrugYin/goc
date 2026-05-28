@@ -34,7 +34,6 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   response => {
     const res = response.data
-    // 根据你的后端响应格式调整
     if (res.code === 200 || res.success) {
       return res
     } else {

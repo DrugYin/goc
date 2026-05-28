@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
 @TableName("sys_user")
 public class SysUser {
 
+    public static final int ENABLED = 1;
+    public static final int DISABLED = 0;
+
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 

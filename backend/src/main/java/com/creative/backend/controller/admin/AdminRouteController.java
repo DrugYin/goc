@@ -4,15 +4,16 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.creative.backend.domain.SysRole;
 import com.creative.backend.domain.SysRoleRoute;
 import com.creative.backend.domain.SysRoute;
+import com.creative.backend.domain.SysUser;
 import com.creative.backend.mapper.SysRoleRouteMapper;
 import com.creative.backend.mapper.SysRouteMapper;
 import com.creative.backend.pojo.ResponseResult;
 import com.creative.backend.security.CurrentUser;
+import com.creative.backend.security.SecurityUtils;
 import com.creative.backend.service.UserRoleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +30,6 @@ import java.util.Map;
 @RequestMapping("/admin/routes")
 public class AdminRouteController {
 
-    private static final int ENABLED_STATUS = 1;
     private static final Map<String, String> COMPONENT_WHITELIST = Map.of(
             "AdminDashboard", "后台首页",
             "AdminUsers", "用户管理",
@@ -45,9 +45,9 @@ public class AdminRouteController {
 
     @GetMapping
     public ResponseResult<List<SysRoute>> listAccessibleRoutes() {
-        CurrentUser currentUser = (CurrentUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        CurrentUser currentUser = SecurityUtils.currentUser();
         List<SysRole> roles = userRoleService.getEnabledRolesByUserId(currentUser.id());
-        if (roles.stream().anyMatch(role -> "SUPER_ADMIN".equals(role.getCode()))) {
+        if (roles.stream().anyMatch(role -> SysRole.SUPER_ADMIN.equals(role.getCode()))) {
             return ResponseResult.success(allEnabledRoutes());
         }
 
@@ -66,7 +66,7 @@ public class AdminRouteController {
         }
         return ResponseResult.success(routeMapper.selectList(new LambdaQueryWrapper<SysRoute>()
                 .in(SysRoute::getId, routeIds)
-                .eq(SysRoute::getStatus, ENABLED_STATUS)
+                .eq(SysRoute::getStatus, SysUser.ENABLED)
                 .orderByAsc(SysRoute::getSortOrder)));
     }
 
@@ -111,7 +111,7 @@ public class AdminRouteController {
 
     private List<SysRoute> allEnabledRoutes() {
         return routeMapper.selectList(new LambdaQueryWrapper<SysRoute>()
-                .eq(SysRoute::getStatus, ENABLED_STATUS)
+                .eq(SysRoute::getStatus, SysUser.ENABLED)
                 .orderByAsc(SysRoute::getSortOrder));
     }
 
@@ -142,7 +142,7 @@ public class AdminRouteController {
             route.setVisible(true);
         }
         if (route.getStatus() == null) {
-            route.setStatus(ENABLED_STATUS);
+            route.setStatus(SysUser.ENABLED);
         }
     }
 }

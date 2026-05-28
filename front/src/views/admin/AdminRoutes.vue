@@ -1,10 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { inject, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus, Refresh } from '@element-plus/icons-vue'
 import { adminApis } from '@/api/admin'
 
-const routes = ref([])
+const routes = inject('adminRoutes', ref([]))
 const components = ref({})
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -165,15 +165,6 @@ onMounted(loadRoutes)
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.page-head h2 {
-  margin: 0;
-}
 .actions {
   display: flex;
   gap: 10px;

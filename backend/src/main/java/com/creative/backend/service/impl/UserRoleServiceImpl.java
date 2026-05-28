@@ -2,6 +2,7 @@ package com.creative.backend.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.creative.backend.domain.SysRole;
+import com.creative.backend.domain.SysUser;
 import com.creative.backend.domain.SysUserRole;
 import com.creative.backend.mapper.SysRoleMapper;
 import com.creative.backend.mapper.SysUserRoleMapper;
@@ -14,8 +15,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class UserRoleServiceImpl implements UserRoleService {
-
-    private static final int ENABLED_STATUS = 1;
 
     private final SysRoleMapper roleMapper;
     private final SysUserRoleMapper userRoleMapper;
@@ -33,7 +32,7 @@ public class UserRoleServiceImpl implements UserRoleService {
 
         return roleMapper.selectList(new LambdaQueryWrapper<SysRole>()
                 .in(SysRole::getId, roleIds)
-                .eq(SysRole::getStatus, ENABLED_STATUS));
+                .eq(SysRole::getStatus, SysUser.ENABLED));
     }
 
     @Override

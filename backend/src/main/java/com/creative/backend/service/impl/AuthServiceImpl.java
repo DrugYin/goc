@@ -6,6 +6,7 @@ import com.creative.backend.controller.auth.param.RefreshTokenParam;
 import com.creative.backend.controller.auth.param.RegisterParam;
 import com.creative.backend.controller.auth.vo.AuthTokenVO;
 import com.creative.backend.controller.auth.vo.LoginUserVO;
+import com.creative.backend.domain.AuditAction;
 import com.creative.backend.domain.SysRefreshToken;
 import com.creative.backend.domain.SysRole;
 import com.creative.backend.domain.SysUser;
@@ -19,14 +20,13 @@ import com.creative.backend.mapper.SysUserRoleMapper;
 import com.creative.backend.security.CurrentUser;
 import com.creative.backend.security.JwtService;
 import com.creative.backend.security.PasswordPolicy;
+import com.creative.backend.security.SecurityUtils;
 import com.creative.backend.security.vo.TokenClaims;
 import com.creative.backend.service.AuditLogService;
 import com.creative.backend.service.AuthService;
 import com.creative.backend.service.ConfigService;
 import com.creative.backend.service.UserRoleService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,9 +43,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
-
-    private static final int ENABLED_STATUS = 1;
-    private static final String DEFAULT_ROLE = "USER";
 
     private final SysUserMapper userMapper;
     private final SysRoleMapper roleMapper;
@@ -66,7 +63,7 @@ public class AuthServiceImpl implements AuthService {
         BusinessException.throwIf(!passwordPolicy.isValid(param.password()), "密码必须为8-64位，且至少包含字母和数字");
         BusinessException.throwIf(findByUsername(username) != null, GlobalErrorCodeEnum.DATA_DUPLICATE);
 
-        SysRole role = findRole(configService.getValue("DEFAULT_REGISTER_ROLE", DEFAULT_ROLE));
+        SysRole role = findRole(configService.getValue("DEFAULT_REGISTER_ROLE", SysRole.USER));
         BusinessException.throwIfNull(role, "默认注册角色不存在");
 
         SysUser user = new SysUser();
@@ -74,7 +71,7 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(param.password()));
         user.setNickname(StringUtils.hasText(param.nickname()) ? param.nickname().trim() : username);
         user.setEmail(StringUtils.hasText(param.email()) ? param.email().trim() : null);
-        user.setStatus(ENABLED_STATUS);
+        user.setStatus(SysUser.ENABLED);
         user.setForcePasswordChange(false);
         userMapper.insert(user);
 
@@ -82,7 +79,7 @@ public class AuthServiceImpl implements AuthService {
         userRole.setUserId(user.getId());
         userRole.setRoleId(role.getId());
         userRoleMapper.insert(userRole);
-        auditLogService.record(user.getId(), "REGISTER", "USER", String.valueOf(user.getId()), username);
+        auditLogService.record(user.getId(), AuditAction.REGISTER, "USER", String.valueOf(user.getId()), username);
     }
 
     @Override
@@ -90,9 +87,9 @@ public class AuthServiceImpl implements AuthService {
     public AuthTokenVO login(LoginParam param) {
         SysUser user = findByUsername(normalize(param.username()));
         BusinessException.throwIf(user == null || !passwordEncoder.matches(param.password(), user.getPassword()), "用户名或密码错误");
-        BusinessException.throwIf(user.getStatus() == null || user.getStatus() != ENABLED_STATUS, "用户已被禁用");
+        BusinessException.throwIf(user.getStatus() == null || user.getStatus() != SysUser.ENABLED, "用户已被禁用");
         AuthTokenVO token = issueTokens(user);
-        auditLogService.record(user.getId(), "LOGIN", "USER", String.valueOf(user.getId()), user.getUsername());
+        auditLogService.record(user.getId(), AuditAction.LOGIN, "USER", String.valueOf(user.getId()), user.getUsername());
         return token;
     }
 
@@ -116,7 +113,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginUserVO me() {
-        CurrentUser currentUser = currentUser();
+        CurrentUser currentUser = SecurityUtils.currentUser();
         SysUser user = userMapper.selectById(currentUser.id());
         BusinessException.throwIfNull(user, GlobalErrorCodeEnum.USER_NOT_FOUND);
         return toLoginUserVO(user, currentUser.roles());
@@ -130,7 +127,7 @@ public class AuthServiceImpl implements AuthService {
         SysRefreshToken storedToken = new SysRefreshToken();
         storedToken.setUserId(user.getId());
         storedToken.setTokenHash(hashToken(refreshToken));
-        storedToken.setExpiresAt(jwtService.parseToken(refreshToken).expiresAt()
+        storedToken.setExpiresAt(jwtService.refreshTokenExpiresAt()
                 .atZone(ZoneId.systemDefault())
                 .toLocalDateTime());
         storedToken.setRevoked(false);
@@ -158,18 +155,12 @@ public class AuthServiceImpl implements AuthService {
     private SysRole findRole(String code) {
         return roleMapper.selectOne(new LambdaQueryWrapper<SysRole>()
                 .eq(SysRole::getCode, code)
-                .eq(SysRole::getStatus, ENABLED_STATUS)
+                .eq(SysRole::getStatus, SysUser.ENABLED)
                 .last("LIMIT 1"));
     }
 
     private String normalize(String value) {
         return value == null ? null : value.trim();
-    }
-
-    private CurrentUser currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        BusinessException.throwIf(authentication == null || !(authentication.getPrincipal() instanceof CurrentUser), GlobalErrorCodeEnum.UNAUTHORIZED);
-        return (CurrentUser) authentication.getPrincipal();
     }
 
     private String hashToken(String token) {

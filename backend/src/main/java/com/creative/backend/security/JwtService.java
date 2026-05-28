@@ -22,10 +22,16 @@ public class JwtService {
     private final Duration accessTokenTtl;
     private final Duration refreshTokenTtl;
 
+    private static final String DEFAULT_SECRET = "change-me-change-me-change-me-change-me";
+
     public JwtService(
             @Value("${security.jwt.secret:change-me-change-me-change-me-change-me}") String secret,
             @Value("${security.jwt.access-token-ttl:PT15M}") Duration accessTokenTtl,
             @Value("${security.jwt.refresh-token-ttl:P7D}") Duration refreshTokenTtl) {
+        if (DEFAULT_SECRET.equals(secret)) {
+            throw new IllegalStateException(
+                    "JWT 密钥使用了默认值，请在 application.yml 中设置 security.jwt.secret");
+        }
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessTokenTtl = accessTokenTtl;
         this.refreshTokenTtl = refreshTokenTtl;
@@ -37,6 +43,10 @@ public class JwtService {
 
     public String createRefreshToken(Long userId, String username) {
         return createToken(userId, username, List.of(), "refresh", refreshTokenTtl);
+    }
+
+    public Instant refreshTokenExpiresAt() {
+        return Instant.now().plus(refreshTokenTtl);
     }
 
     public TokenClaims parseToken(String token) {
