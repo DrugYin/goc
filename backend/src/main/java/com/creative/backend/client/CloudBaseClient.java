@@ -6,6 +6,7 @@ import io.github.cdimascio.dotenv.Dotenv;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
+import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -14,6 +15,8 @@ import java.util.Map;
 @Slf4j
 @Getter
 public class CloudBaseClient {
+    private static final MediaType JSON_MEDIA_TYPE = JSON_MEDIA_TYPE;
+
     private final String envId;
     private final String accessToken;
     private final String baseUrl;
@@ -47,17 +50,17 @@ public class CloudBaseClient {
 
     private static String getConfigValue(Dotenv dotenv, String key) {
         String systemValue = System.getenv(key);
-        if (hasText(systemValue)) {
+        if (StringUtils.hasText(systemValue)) {
             return systemValue.trim();
         }
 
         String propertyValue = System.getProperty(key);
-        if (hasText(propertyValue)) {
+        if (StringUtils.hasText(propertyValue)) {
             return propertyValue.trim();
         }
 
         String dotenvValue = dotenv.get(key);
-        if (hasText(dotenvValue)) {
+        if (StringUtils.hasText(dotenvValue)) {
             return dotenvValue.trim();
         }
 
@@ -66,11 +69,11 @@ public class CloudBaseClient {
 
     private static String resolveBaseUrl(Dotenv dotenv, String envId) {
         String configuredBaseUrl = getConfigValue(dotenv, "CLOUDBASE_BASE_URL");
-        if (hasText(configuredBaseUrl)) {
+        if (StringUtils.hasText(configuredBaseUrl)) {
             return configuredBaseUrl;
         }
 
-        if (!hasText(envId)) {
+        if (!StringUtils.hasText(envId)) {
             return null;
         }
 
@@ -78,17 +81,13 @@ public class CloudBaseClient {
     }
 
     private void validateRequiredConfig() {
-        if (!hasText(envId)) {
+        if (!StringUtils.hasText(envId)) {
             throw new IllegalStateException("缺少 CLOUDBASE_ENV_ID，请通过运行环境变量或 backend/.env 提供");
         }
 
-        if (!hasText(accessToken)) {
+        if (!StringUtils.hasText(accessToken)) {
             throw new IllegalStateException("缺少 CLOUDBASE_ACCESS_TOKEN，请通过运行环境变量或 backend/.env 提供");
         }
-    }
-
-    private static boolean hasText(String value) {
-        return value != null && !value.trim().isEmpty();
     }
 
     /**
@@ -115,9 +114,9 @@ public class CloudBaseClient {
             RequestBody requestBody = null;
             if (body != null) {
                 String jsonBody = gson.toJson(body);
-                requestBody = RequestBody.create(jsonBody, MediaType.parse("application/json"));
+                requestBody = RequestBody.create(jsonBody, JSON_MEDIA_TYPE);
             } else if (method.equals("POST") || method.equals("PUT") || method.equals("PATCH")) {
-                requestBody = RequestBody.create("", MediaType.parse("application/json"));
+                requestBody = RequestBody.create("", JSON_MEDIA_TYPE);
             }
 
             // 构建请求
@@ -135,13 +134,7 @@ public class CloudBaseClient {
 
                 // 如果响应为空，返回成功标识
                 ResponseBody responseBodyObj = response.body();
-                if (responseBodyObj == null) {
-                    JsonObject result = new JsonObject();
-                    result.addProperty("success", true);
-                    return result;
-                }
-
-                String responseBody = responseBodyObj.string();
+                String responseBody = (responseBodyObj != null) ? responseBodyObj.string() : null;
                 if (responseBody == null || responseBody.isEmpty()) {
                     JsonObject result = new JsonObject();
                     result.addProperty("success", true);

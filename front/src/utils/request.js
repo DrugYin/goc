@@ -14,14 +14,10 @@ const service = axios.create({
 // 请求拦截器
 service.interceptors.request.use(
   config => {
-    // 在发送请求之前做些什么
-    // 可以在这里添加token等认证信息
-    // config.headers['Authorization'] = 'Bearer ' + getToken()
     config.headers['X-GoC-Client-Version'] = CLIENT_VERSION
     return config
   },
   error => {
-    // 对请求错误做些什么
     ElMessage.error('请求超时')
     console.error('Request Error:', error)
     return Promise.reject(error)
@@ -31,7 +27,6 @@ service.interceptors.request.use(
 // 响应拦截器
 service.interceptors.response.use(
   response => {
-    // 对响应数据做点什么
     const res = response.data
     // 根据你的后端响应格式调整
     if (res.code === 200 || res.success) {
@@ -42,7 +37,6 @@ service.interceptors.response.use(
     }
   },
   error => {
-    // 对响应错误做点什么
     console.error('Response Error:', error)
     
     if (error.response) {

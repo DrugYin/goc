@@ -34,6 +34,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
         List<Integer> difficultyValues = param.getDifficulties();
         if (difficultyValues != null && !difficultyValues.isEmpty()) {
             difficultyValues = difficultyValues.stream().sorted().toList();
+            param.setDifficulties(difficultyValues);
         }
         final List<Integer> sortedDifficulties = difficultyValues;
         String searchStr = StringUtils.hasText(param.getSearchStr()) ? param.getSearchStr().trim() : null;

@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.lang.reflect.Method;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -115,14 +116,18 @@ public class CacheAspect {
     private void evictCache(ProceedingJoinPoint joinPoint, CacheEvict cacheEvict) {
         try {
             if (cacheEvict.allEntries()) {
-                // 清除所有缓存
                 String pattern = cacheEvict.value() + "*";
-                redisUtil.keys(pattern).forEach(key -> redisUtil.del(key));
+                Set<String> keys = redisUtil.keys(pattern);
+                if (keys != null && !keys.isEmpty()) {
+                    redisUtil.del(keys);
+                }
                 log.debug("清除所有缓存, pattern: {}", pattern);
             } else if (cacheEvict.patterns().length > 0) {
-                // 按模式清除
                 for (String pattern : cacheEvict.patterns()) {
-                    redisUtil.keys(pattern).forEach(key -> redisUtil.del(key));
+                    Set<String> keys = redisUtil.keys(pattern);
+                    if (keys != null && !keys.isEmpty()) {
+                        redisUtil.del(keys);
+                    }
                     log.debug("按模式清除缓存, pattern: {}", pattern);
                 }
             } else {
