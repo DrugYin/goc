@@ -1,9 +1,9 @@
 -- 创建数据库表结构初始化脚本
 -- 如果表已存在，则跳过创建
 
-CREATE DATABASE IF NOT EXISTS goc_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS goc CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-USE goc_db;
+USE goc;
 
 -- 创建题目表
 CREATE TABLE IF NOT EXISTS sys_problem (
