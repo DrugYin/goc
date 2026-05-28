@@ -16,6 +16,8 @@ import java.util.List;
 public class CorsConfig {
 
     private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
+            "https://cloud-base-2g8b4jrlc57cc781-*.tcloudbaseapp.com",
+            "https://cloud-base-2g8b4jrlc57cc781-*.ap-shanghai.app.tcloudbase.com",
             "http://localhost:3000",
             "http://127.0.0.1:3000",
             "http://localhost:5173",
@@ -32,7 +34,7 @@ public class CorsConfig {
 
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
-        config.setAllowCredentials(true);
+        config.setAllowCredentials(false);
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

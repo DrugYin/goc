@@ -2,6 +2,8 @@ import axios from 'axios'
 import { currentConfig } from '@/config'
 import { ElMessage } from 'element-plus'
 
+const CLIENT_VERSION = '2026-04-09-cors-fix'
+
 // 创建axios实例
 const service = axios.create({
   baseURL: currentConfig.baseURL,
@@ -15,6 +17,7 @@ service.interceptors.request.use(
     // 在发送请求之前做些什么
     // 可以在这里添加token等认证信息
     // config.headers['Authorization'] = 'Bearer ' + getToken()
+    config.headers['X-GoC-Client-Version'] = CLIENT_VERSION
     return config
   },
   error => {

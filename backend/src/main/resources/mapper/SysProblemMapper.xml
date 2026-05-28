@@ -5,20 +5,18 @@
 <mapper namespace="com.creative.backend.mapper.SysProblemMapper">
 
     <resultMap id="BaseResultMap" type="com.creative.backend.domain.SysProblem">
-            <id property="id" column="id" jdbcType="INTEGER"/>
-            <result property="customId" column="custom_id" jdbcType="INTEGER"/>
-            <result property="title" column="title" jdbcType="VARCHAR"/>
-            <result property="status" column="status" jdbcType="INTEGER"/>
-            <result property="url" column="url" jdbcType="VARCHAR"/>
-            <result property="difficulty" column="difficulty" jdbcType="INTEGER"/>
-            <result property="gmtCreate" column="gmt_create" jdbcType="TIMESTAMP"/>
-            <result property="gmtModified" column="gmt_modified" jdbcType="TIMESTAMP"/>
+        <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="customId" column="custom_id" jdbcType="VARCHAR"/>
+        <result property="title" column="title" jdbcType="VARCHAR"/>
+        <result property="status" column="status" jdbcType="INTEGER"/>
+        <result property="url" column="url" jdbcType="VARCHAR"/>
+        <result property="difficulty" column="difficulty" jdbcType="INTEGER"/>
+        <result property="gmtCreate" column="gmt_create" jdbcType="TIMESTAMP"/>
+        <result property="gmtModified" column="gmt_modified" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id,custom_id,title,
-        status,url,difficulty,
-        gmt_create,gmt_modified
+        id, custom_id, title, status, url, difficulty, gmt_create, gmt_modified
     </sql>
 
 </mapper>
