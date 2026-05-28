@@ -19,7 +19,6 @@
 - `backend/src/main/java/com/creative/backend/controller/CacheController.java`：当前工作树中唯一仍存在的控制器，提供缓存管理接口。
 - `backend/src/main/java/com/creative/backend/service/`：缓存服务接口与实现。
 - `backend/src/main/java/com/creative/backend/utils/RedisUtil.java`：Redis 常用操作封装。
-- `backend/src/main/java/com/creative/backend/client/CloudBaseClient.java`：腾讯云开发 HTTP 客户端，现已改为读取环境变量或 `backend/.env`。
 - `backend/src/main/resources/`：Spring 多环境配置和日志配置。
 - `front/src/views/home/HomeIndex.vue`：当前唯一业务页面，题目列表与随机跳题入口。
 - `front/src/api/problem.js`：题目相关接口封装。
@@ -96,7 +95,7 @@
 - HTTP 能力统一走 `front/src/utils/request.js`。
 - UI 组件优先复用 Element Plus。
 - 页面主入口是 `front/src/views/home/HomeIndex.vue`。
-- 路由当前使用 `createWebHashHistory()`，优先适配 CloudBase 静态网站托管的默认行为。
+- 路由当前使用 `createWebHashHistory()`，优先适配静态网站托管的默认行为。
 - 当前首页没有独立状态管理，页面状态由 `reactive` 和 `ref` 直接维护。
 
 ## 8. 运行与构建
@@ -119,8 +118,6 @@
 
 ## 9. 当前风险与注意事项
 
-- `CloudBaseClient.java` 依赖 `CLOUDBASE_ENV_ID` 与 `CLOUDBASE_ACCESS_TOKEN`，部署或本地调试时应通过运行环境变量或 `backend/.env` 提供。
-- `BackendApplicationTests` 不是纯单元测试，当前会直接请求云函数 `searchStudents`，运行测试依赖真实外部网络与凭据。
 - `backend/pom.xml` 中声明 `java.version=21`，但 `maven-compiler-plugin` 的 `source/target` 仍是 `9`，存在构建配置不一致风险。
 - `CacheWarmupServiceImpl` 目前为空实现，缓存预热接口已暴露，但业务预热逻辑未完成。
 - 当前工作区存在用户未提交改动和已暂存删除，任何进一步开发前都要先确认目标是“继续删除题目模块”还是“恢复并迁移题目模块”。
@@ -138,5 +135,4 @@
 - 小改动优先在现有结构内完成，不要无故引入新的分层。
 - 新增后端业务时，优先遵循 `controller -> service -> mapper/domain` 的现有分层。
 - 新增前端页面时，优先放到 `views`，接口放 `api`，公共逻辑放 `utils` 或 `config`。
-- 如果要继续推进云开发接入，优先先做凭据外置，再做业务接线。
 - 如果要恢复题目业务链路，优先先确认是否需要撤销当前已暂存删除的题目模块。
