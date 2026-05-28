@@ -1,6 +1,7 @@
 package com.creative.backend.controller;
 
 import com.creative.backend.pojo.ResponseResult;
+import com.creative.backend.config.CacheProperties;
 import com.creative.backend.service.CacheService;
 import com.creative.backend.service.CacheWarmupService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,6 +27,7 @@ import java.util.Set;
 @Tag(name = "缓存管理", description = "缓存管理和监控相关接口")
 public class CacheController {
 
+    private final CacheProperties cacheProperties;
     private final CacheService cacheService;
     private final CacheWarmupService cacheWarmupService;
 
@@ -193,6 +195,15 @@ public class CacheController {
     @Operation(summary = "获取缓存健康状态", description = "检查缓存系统的健康状态")
     public ResponseResult<Map<String, Object>> getCacheHealth() {
         Map<String, Object> health = new HashMap<>();
+
+        if (!cacheProperties.isEnabled()) {
+            health.put("status", "DISABLED");
+            health.put("mode", "noop");
+            health.put("timestamp", System.currentTimeMillis());
+            health.put("test_passed", true);
+            health.putAll(cacheService.getStats());
+            return ResponseResult.success(health);
+        }
         
         try {
             // 测试缓存读写

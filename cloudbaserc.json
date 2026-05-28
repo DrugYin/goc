@@ -3,6 +3,7 @@
   "$schema": "https://framework-1258016615.tcloudbaseapp.com/schema/latest.json",
   "envId": "{{env.CLOUDBASE_ENV_ID}}",
   "framework": {
+    "name": "goc",
     "plugins": {
       "frontend": {
         "use": "@cloudbase/framework-plugin-website",

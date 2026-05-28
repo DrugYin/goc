@@ -44,3 +44,6 @@ front/pnpm-debug.log*
 build/
 target/
 dist/
+
+# Agent files
+.agents/

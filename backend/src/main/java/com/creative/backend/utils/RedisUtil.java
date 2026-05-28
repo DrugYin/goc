@@ -1,6 +1,7 @@
 package com.creative.backend.utils;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -18,6 +19,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j(topic = "RedisUtil")
 @Component
+@ConditionalOnProperty(prefix = "cache", name = "enabled", havingValue = "true", matchIfMissing = true)
 public final class RedisUtil {
 
     private static RedisTemplate<String, Object> redisTemplate;
