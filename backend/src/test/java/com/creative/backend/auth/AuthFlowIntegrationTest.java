@@ -1,8 +1,10 @@
 package com.creative.backend.auth;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.creative.backend.domain.SysProblem;
 import com.creative.backend.domain.SysRole;
 import com.creative.backend.domain.SysUser;
+import com.creative.backend.mapper.SysProblemMapper;
 import com.creative.backend.mapper.SysRoleMapper;
 import com.creative.backend.mapper.SysUserMapper;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -35,6 +38,9 @@ class AuthFlowIntegrationTest {
     @Autowired
     private SysRoleMapper roleMapper;
 
+    @Autowired
+    private SysProblemMapper problemMapper;
+
     @Test
     void keepsProblemListPublicButRequiresAuthenticationForAdminApi() throws Exception {
         mockMvc.perform(get("/problem"))
@@ -42,6 +48,17 @@ class AuthFlowIntegrationTest {
 
         mockMvc.perform(get("/admin/users"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void allowsProblemProxyPageToBeEmbeddedBySameOriginPracticePage() throws Exception {
+        SysProblem problem = problemMapper.selectById(1L);
+        problem.setUrl("https://frog.51goc.com/frog/publicBenefit/viewProgram/210?token=");
+        problemMapper.updateById(problem);
+
+        mockMvc.perform(get("/problem/proxy/view/1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
     }
 
     @Test
