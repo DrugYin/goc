@@ -39,12 +39,14 @@ public class ProblemProxyService {
         HttpHeaders headers = new HttpHeaders();
         MediaType contentType = response.getHeaders().getContentType();
         byte[] body = response.getBody() == null ? new byte[0] : response.getBody();
-        if (rewriteHtml && contentType != null && MediaType.TEXT_HTML.includes(contentType)) {
+        boolean rewriteBody = rewriteHtml && isTextResponse(contentType);
+        if (rewriteBody) {
             body = urlRewriter.rewrite(new String(body, java.nio.charset.StandardCharsets.UTF_8))
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            headers.setContentType(MediaType.TEXT_HTML);
-        } else if (contentType != null) {
-            headers.setContentType(contentType);
+        }
+        MediaType sanitizedContentType = sanitizeContentType(contentType);
+        if (sanitizedContentType != null) {
+            headers.setContentType(sanitizedContentType);
         }
         headers.setCacheControl("no-store");
         return new ResponseEntity<>(body, headers, response.getStatusCode());
@@ -52,6 +54,23 @@ public class ProblemProxyService {
 
     private boolean shouldRewrite(String path) {
         String lowerPath = path == null ? "" : path.toLowerCase();
-        return lowerPath.endsWith(".html") || lowerPath.endsWith(".htm");
+        return lowerPath.endsWith(".html") || lowerPath.endsWith(".htm") || lowerPath.endsWith(".js");
+    }
+
+    private boolean isTextResponse(MediaType contentType) {
+        return contentType != null
+                && (MediaType.TEXT_HTML.includes(contentType)
+                || MediaType.APPLICATION_JSON.includes(contentType)
+                || contentType.getSubtype().contains("javascript"));
+    }
+
+    public MediaType sanitizeContentType(MediaType contentType) {
+        if (contentType == null) {
+            return null;
+        }
+        if ("*".equals(contentType.getSubtype())) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+        return contentType;
     }
 }
