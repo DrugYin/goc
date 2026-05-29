@@ -20,6 +20,19 @@ CREATE TABLE IF NOT EXISTS sys_problem (
     INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目表';
 
+CREATE TABLE IF NOT EXISTS sys_problem_score (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    problem_id BIGINT NOT NULL COMMENT '题目ID',
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    score INT NOT NULL COMMENT '得分',
+    detail VARCHAR(255) NOT NULL COMMENT '测评详情',
+    raw_text VARCHAR(2000) NOT NULL COMMENT '原始测评结果',
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_problem_id (problem_id),
+    INDEX idx_user_id (user_id),
+    INDEX idx_gmt_create (gmt_create)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目测评成绩表';
+
 -- 创建用户表
 CREATE TABLE IF NOT EXISTS sys_user (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',

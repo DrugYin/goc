@@ -1,16 +1,24 @@
 package com.creative.backend.controller.problem;
 
 import com.creative.backend.controller.problem.param.QueryProblemsParam;
+import com.creative.backend.controller.problem.param.SaveProblemScoreParam;
 import com.creative.backend.pojo.ResponseResult;
+import com.creative.backend.security.SecurityUtils;
+import com.creative.backend.service.ProblemScoreService;
 import com.creative.backend.service.SysProblemService;
+import com.creative.backend.service.impl.ProblemProxyService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProblemController {
 
     private final SysProblemService problemService;
+    private final ProblemProxyService problemProxyService;
+    private final ProblemScoreService problemScoreService;
 
     @GetMapping
     public ResponseResult<?> queryProblem(@Valid QueryProblemsParam param) {
@@ -40,5 +50,27 @@ public class ProblemController {
     @GetMapping("/random")
     public ResponseResult<?> getRandomProblem() {
         return ResponseResult.success(problemService.getRandomProblem());
+    }
+
+    @GetMapping("/proxy/view/{id}")
+    public ResponseEntity<byte[]> proxyProblemPage(
+            @PathVariable
+            @NotNull(message = "题目ID不能为空")
+            @Min(value = 1, message = "题目ID必须大于0") Long id
+    ) {
+        return problemProxyService.proxyProblemPage(id);
+    }
+
+    @GetMapping("/proxy/remote/**")
+    public ResponseEntity<byte[]> proxyRemote(HttpServletRequest request) {
+        String marker = "/problem/proxy/remote";
+        String requestUri = request.getRequestURI();
+        String remotePath = requestUri.substring(requestUri.indexOf(marker) + marker.length());
+        return problemProxyService.proxyRemote(remotePath, request.getQueryString());
+    }
+
+    @PostMapping("/score")
+    public ResponseResult<?> saveScore(@Valid @RequestBody SaveProblemScoreParam param) {
+        return ResponseResult.success(problemScoreService.saveScore(param, SecurityUtils.currentUser()));
     }
 }

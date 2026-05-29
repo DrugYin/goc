@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, authException) -> writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "未登录或登录已过期"))
                         .accessDeniedHandler((request, response, accessDeniedException) -> writeError(response, HttpServletResponse.SC_FORBIDDEN, "权限不足")))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.POST, "/problem/score").authenticated()
                         .requestMatchers(HttpMethod.GET, "/problem", "/problem/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register", "/auth/refresh").permitAll()
                         .requestMatchers("/auth/**").authenticated()

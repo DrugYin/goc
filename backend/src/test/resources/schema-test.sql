@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS sys_refresh_token;
 DROP TABLE IF EXISTS sys_user_role;
 DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
+DROP TABLE IF EXISTS sys_problem_score;
 DROP TABLE IF EXISTS sys_problem;
 
 CREATE TABLE sys_problem (
@@ -17,6 +18,16 @@ CREATE TABLE sys_problem (
     difficulty INT DEFAULT 1,
     gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
     gmt_modified DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sys_problem_score (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    problem_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    score INT NOT NULL,
+    detail VARCHAR(255) NOT NULL,
+    raw_text VARCHAR(2000) NOT NULL,
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 INSERT INTO sys_problem (custom_id, title, status, url, difficulty)
