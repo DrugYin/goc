@@ -1,3 +1,13 @@
+DROP TABLE IF EXISTS sys_role_route;
+DROP TABLE IF EXISTS sys_route;
+DROP TABLE IF EXISTS sys_audit_log;
+DROP TABLE IF EXISTS sys_config;
+DROP TABLE IF EXISTS sys_refresh_token;
+DROP TABLE IF EXISTS sys_user_role;
+DROP TABLE IF EXISTS sys_role;
+DROP TABLE IF EXISTS sys_user;
+DROP TABLE IF EXISTS sys_problem;
+
 CREATE TABLE sys_problem (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     custom_id VARCHAR(50) NOT NULL UNIQUE,
