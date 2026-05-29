@@ -8,4 +8,6 @@ export const problemApis = {
 
   getRandomProblem: () => request.get('/problem/random'),
 
+  saveProblemScore: (data) => request.post('/problem/score', data),
+
 }

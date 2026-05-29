@@ -9,5 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ProblemUrlVO {
 
+    private Long id;
+
     private String url;
 }

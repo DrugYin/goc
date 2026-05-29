@@ -1,7 +1,10 @@
 <script setup>
 import {reactive, ref, onMounted} from 'vue'
 import { Search } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
 import { problemApis } from '@/api/problem'
+
+const router = useRouter()
 
 const formRef = reactive({
   page: 1,
@@ -32,15 +35,19 @@ const handleSizeChange = (newSize) => {
 
 // 处理题目点击事件
 const handleProblemClick = (problem) => {
-  // 可以在这里添加额外的逻辑，比如统计点击次数等
-  // 链接跳转由 el-link 的 href 属性自动处理
-  console.log(problem)
+  router.push({
+    name: 'ProblemPractice',
+    params: { id: problem.id },
+    query: { title: problem.title, customId: problem.customId }
+  })
 }
 
 const getRandomProblem = () => {
   problemApis.getRandomProblem().then(res => {
-    console.log(res)
-    window.open(res.data.url, '_blank')
+    router.push({
+      name: 'ProblemPractice',
+      params: { id: res.data.id }
+    })
   })
 }
 
@@ -104,15 +111,13 @@ onMounted(() => {
             <el-table-column label="题目编号" prop="customId" />
             <el-table-column label="题目名称">
               <template #default="{ row }">
-                <el-link 
+                <el-button
                   type="primary" 
-                  :href="row.url" 
-                  target="_blank"
-                  :underline="false"
+                  link
                   @click="handleProblemClick(row)"
                 >
                   {{ row.title }}
-                </el-link>
+                </el-button>
               </template>
             </el-table-column>
             <el-table-column label="难度" prop="difficulty" />

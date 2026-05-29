@@ -70,7 +70,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
                 .eq(SysProblem::getStatus, ENABLED_STATUS)
                 .last("LIMIT 1"));
         BusinessException.throwIfNull(problem, GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
-        return new ProblemUrlVO(problem.getUrl());
+        return new ProblemUrlVO(problem.getId(), problem.getUrl());
     }
 
     @Override
@@ -87,6 +87,7 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
                         .orderByAsc(SysProblem::getId));
 
         BusinessException.throwIf(page.getRecords().isEmpty(), GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
-        return new ProblemUrlVO(page.getRecords().getFirst().getUrl());
+        SysProblem problem = page.getRecords().getFirst();
+        return new ProblemUrlVO(problem.getId(), problem.getUrl());
     }
 }
