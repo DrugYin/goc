@@ -49,6 +49,9 @@ services:
       REDIS_PASSWORD: ""
       LOG_LEVEL: INFO
       WEB_LOG_LEVEL: WARN
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL:-PT15M}
+      JWT_REFRESH_TOKEN_TTL: ${JWT_REFRESH_TOKEN_TTL:-P7D}
       JAVA_OPTS: -Xms256m -Xmx768m
     depends_on:
       mysql:
