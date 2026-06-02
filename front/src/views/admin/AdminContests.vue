@@ -27,17 +27,31 @@ const form = reactive({
 
 const accountContestTitle = computed(() => activeContest.value?.title || '比赛账号')
 
-const PROBLEM_SELECT_LIMIT = 1000
+const PROBLEM_SELECT_PAGE_SIZE = 100
+
+const loadProblemOptions = async () => {
+  let page = 1
+  let total = 0
+  const rows = []
+  do {
+    const res = await problemApis.getProblemList({ page, pageSize: PROBLEM_SELECT_PAGE_SIZE })
+    const pageData = res.data?.data || []
+    total = res.data?.total || 0
+    rows.push(...pageData)
+    page += 1
+  } while (rows.length < total)
+  return rows
+}
 
 const loadData = async () => {
   loading.value = true
   try {
     const [contestRes, problemRes] = await Promise.all([
       adminApis.getContests(),
-      problemApis.getProblemList({ page: 1, pageSize: PROBLEM_SELECT_LIMIT })
+      loadProblemOptions()
     ])
     contests.value = contestRes.data || []
-    problems.value = problemRes.data?.data || []
+    problems.value = problemRes || []
   } finally {
     loading.value = false
   }
