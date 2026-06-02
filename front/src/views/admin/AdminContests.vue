@@ -27,17 +27,31 @@ const form = reactive({
 
 const accountContestTitle = computed(() => activeContest.value?.title || '比赛账号')
 
-const PROBLEM_SELECT_LIMIT = 1000
+const PROBLEM_SELECT_PAGE_SIZE = 100
+
+const loadProblemOptions = async () => {
+  let page = 1
+  let total = 0
+  const rows = []
+  do {
+    const res = await problemApis.getProblemList({ page, pageSize: PROBLEM_SELECT_PAGE_SIZE })
+    const pageData = res.data?.data || []
+    total = res.data?.total || 0
+    rows.push(...pageData)
+    page += 1
+  } while (rows.length < total)
+  return rows
+}
 
 const loadData = async () => {
   loading.value = true
   try {
     const [contestRes, problemRes] = await Promise.all([
       adminApis.getContests(),
-      problemApis.getProblemList({ page: 1, pageSize: PROBLEM_SELECT_LIMIT })
+      loadProblemOptions()
     ])
     contests.value = contestRes.data || []
-    problems.value = problemRes.data?.data || []
+    problems.value = problemRes || []
   } finally {
     loading.value = false
   }
@@ -70,27 +84,39 @@ const openEditDialog = (row) => {
 }
 
 const saveContest = async () => {
+  if (!form.title?.trim()) {
+    ElMessage.warning('请输入比赛标题')
+    return
+  }
   if (!form.timeRange?.length) {
     ElMessage.warning('请选择比赛时间')
     return
   }
+  if (!form.problemIds?.length) {
+    ElMessage.warning('请至少选择一道比赛题目')
+    return
+  }
   const payload = {
-    title: form.title,
-    description: form.description,
+    title: form.title.trim(),
+    description: form.description?.trim() || '',
     type: form.type,
     startTime: form.timeRange[0],
     endTime: form.timeRange[1],
     status: form.status,
     problemIds: form.problemIds
   }
-  if (form.id) {
-    await adminApis.updateContest(form.id, payload)
-  } else {
-    await adminApis.createContest(payload)
+  try {
+    if (form.id) {
+      await adminApis.updateContest(form.id, payload)
+    } else {
+      await adminApis.createContest(payload)
+    }
+    ElMessage.success('比赛已保存')
+    dialogVisible.value = false
+    await loadData()
+  } catch {
+    // 请求拦截器已展示具体错误，这里避免开发环境未捕获异常红屏。
   }
-  ElMessage.success('比赛已保存')
-  dialogVisible.value = false
-  await loadData()
 }
 
 const openAccounts = async (row) => {
