@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { currentConfig } from '@/config'
 import { problemApis } from '@/api/problem'
 import { parseScoreRows, parseScoreText } from '@/utils/scoreParser'
+import { buildProblemListQuery, normalizeProblemListQuery } from '@/utils/problemListState'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,8 +26,7 @@ const readScoreFromFrame = () => {
   if (!rootDocument) {
     return null
   }
-  const judgeFrames = [...rootDocument.querySelectorAll('iframe[id^="layui-layer-iframe"]')]
-  for (const judgeFrame of judgeFrames) {
+  for (const judgeFrame of rootDocument.querySelectorAll('iframe[id^="layui-layer-iframe"]')) {
     const scoreDisplay = judgeFrame.contentDocument?.querySelector('#scoreDisplay')
     const rawText = scoreDisplay?.innerText?.trim()
     if (rawText?.includes('测试完成')) {
@@ -66,6 +66,7 @@ const pollScore = () => {
     const scoreResult = readScoreFromFrame()
     if (scoreResult) {
       saveScore(scoreResult)
+      window.clearInterval(pollTimer)
     }
   } catch (error) {
     saveState.value = '等待同源代理'
@@ -86,12 +87,9 @@ const reloadPractice = () => {
 }
 
 const returnToProblemList = () => {
-  const listQuery = Object.fromEntries(
-    Object.entries(route.query).filter(([key]) => !['title', 'customId'].includes(key))
-  )
   router.push({
     name: 'home',
-    query: listQuery
+    query: buildProblemListQuery(normalizeProblemListQuery(route.query))
   })
 }
 
