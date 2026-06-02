@@ -84,27 +84,39 @@ const openEditDialog = (row) => {
 }
 
 const saveContest = async () => {
+  if (!form.title?.trim()) {
+    ElMessage.warning('请输入比赛标题')
+    return
+  }
   if (!form.timeRange?.length) {
     ElMessage.warning('请选择比赛时间')
     return
   }
+  if (!form.problemIds?.length) {
+    ElMessage.warning('请至少选择一道比赛题目')
+    return
+  }
   const payload = {
-    title: form.title,
-    description: form.description,
+    title: form.title.trim(),
+    description: form.description?.trim() || '',
     type: form.type,
     startTime: form.timeRange[0],
     endTime: form.timeRange[1],
     status: form.status,
     problemIds: form.problemIds
   }
-  if (form.id) {
-    await adminApis.updateContest(form.id, payload)
-  } else {
-    await adminApis.createContest(payload)
+  try {
+    if (form.id) {
+      await adminApis.updateContest(form.id, payload)
+    } else {
+      await adminApis.createContest(payload)
+    }
+    ElMessage.success('比赛已保存')
+    dialogVisible.value = false
+    await loadData()
+  } catch {
+    // 请求拦截器已展示具体错误，这里避免开发环境未捕获异常红屏。
   }
-  ElMessage.success('比赛已保存')
-  dialogVisible.value = false
-  await loadData()
 }
 
 const openAccounts = async (row) => {
