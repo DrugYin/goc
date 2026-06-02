@@ -5,7 +5,7 @@ import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { currentConfig } from '@/config'
 import { problemApis } from '@/api/problem'
-import { parseScoreText } from '@/utils/scoreParser'
+import { parseScoreRows, parseScoreText } from '@/utils/scoreParser'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,7 +30,9 @@ const readScoreFromFrame = () => {
     const scoreDisplay = judgeFrame.contentDocument?.querySelector('#scoreDisplay')
     const rawText = scoreDisplay?.innerText?.trim()
     if (rawText?.includes('测试完成')) {
-      return parseScoreText(rawText)
+      const scoreRows = [...scoreDisplay.querySelectorAll('tr')]
+        .map(row => [...row.children].map(cell => cell.innerText.trim()))
+      return parseScoreRows(scoreRows, rawText) || parseScoreText(rawText)
     }
   }
   return null
