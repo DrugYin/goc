@@ -1,0 +1,294 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Download, Edit, Key, Plus, Refresh, Upload } from '@element-plus/icons-vue'
+import { adminApis } from '@/api/admin'
+import { problemApis } from '@/api/problem'
+
+const contests = ref([])
+const problems = ref([])
+const accounts = ref([])
+const importRows = ref([])
+const loading = ref(false)
+const dialogVisible = ref(false)
+const accountDrawerVisible = ref(false)
+const activeContest = ref(null)
+const uploadRef = ref(null)
+
+const form = reactive({
+  id: null,
+  title: '',
+  description: '',
+  type: 'PUBLIC',
+  timeRange: [],
+  status: 1,
+  problemIds: []
+})
+
+const accountContestTitle = computed(() => activeContest.value?.title || '比赛账号')
+
+const loadData = async () => {
+  loading.value = true
+  try {
+    const [contestRes, problemRes] = await Promise.all([
+      adminApis.getContests(),
+      problemApis.getProblemList({ page: 1, pageSize: 1000 })
+    ])
+    contests.value = contestRes.data || []
+    problems.value = problemRes.data?.data || []
+  } finally {
+    loading.value = false
+  }
+}
+
+const resetForm = () => {
+  form.id = null
+  form.title = ''
+  form.description = ''
+  form.type = 'PUBLIC'
+  form.timeRange = []
+  form.status = 1
+  form.problemIds = []
+}
+
+const openCreateDialog = () => {
+  resetForm()
+  dialogVisible.value = true
+}
+
+const openEditDialog = (row) => {
+  form.id = row.id
+  form.title = row.title
+  form.description = row.description || ''
+  form.type = row.type
+  form.timeRange = [row.startTime, row.endTime]
+  form.status = row.status
+  form.problemIds = row.problemIds || []
+  dialogVisible.value = true
+}
+
+const saveContest = async () => {
+  if (!form.timeRange?.length) {
+    ElMessage.warning('请选择比赛时间')
+    return
+  }
+  const payload = {
+    title: form.title,
+    description: form.description,
+    type: form.type,
+    startTime: form.timeRange[0],
+    endTime: form.timeRange[1],
+    status: form.status,
+    problemIds: form.problemIds
+  }
+  if (form.id) {
+    await adminApis.updateContest(form.id, payload)
+  } else {
+    await adminApis.createContest(payload)
+  }
+  ElMessage.success('比赛已保存')
+  dialogVisible.value = false
+  await loadData()
+}
+
+const openAccounts = async (row) => {
+  activeContest.value = row
+  importRows.value = []
+  const res = await adminApis.getContestAccounts(row.id)
+  accounts.value = res.data || []
+  accountDrawerVisible.value = true
+}
+
+const importAccounts = async (option) => {
+  if (!activeContest.value) return
+  const res = await adminApis.importContestAccounts(activeContest.value.id, option.file)
+  importRows.value = res.data?.accounts || []
+  const accountRes = await adminApis.getContestAccounts(activeContest.value.id)
+  accounts.value = accountRes.data || []
+  ElMessage.success(`已导入 ${res.data?.imported || 0} 个比赛账号`)
+  uploadRef.value?.clearFiles()
+}
+
+const resetAccountPassword = async (row) => {
+  const res = await adminApis.resetContestAccountPassword(activeContest.value.id, row.id)
+  importRows.value = [res.data]
+  const accountRes = await adminApis.getContestAccounts(activeContest.value.id)
+  accounts.value = accountRes.data || []
+  ElMessage.success('密码已重置，请及时下载或记录新密码')
+}
+
+const downloadImportRows = () => {
+  if (!importRows.value.length) {
+    ElMessage.warning('暂无可下载的账号密码')
+    return
+  }
+  const header = ['姓名', '年级', '班级', '账号', '密码']
+  const lines = importRows.value.map(row => [
+    row.realName,
+    row.grade,
+    row.className,
+    row.username,
+    row.plainPassword
+  ].map(value => `"${String(value || '').replaceAll('"', '""')}"`).join(','))
+  const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${activeContest.value?.title || 'contest'}-accounts.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+onMounted(loadData)
+</script>
+
+<template>
+  <section class="admin-page">
+    <div class="page-head">
+      <h2>比赛管理</h2>
+      <div class="head-actions">
+        <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreateDialog">新建比赛</el-button>
+      </div>
+    </div>
+
+    <el-table v-loading="loading" :data="contests" border>
+      <el-table-column prop="id" label="ID" width="70" />
+      <el-table-column prop="title" label="标题" min-width="160" />
+      <el-table-column label="类型" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.type === 'PUBLIC' ? 'success' : 'primary'">
+            {{ row.type === 'PUBLIC' ? '公开赛' : '账号赛' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="startTime" label="开始时间" min-width="170" />
+      <el-table-column prop="endTime" label="结束时间" min-width="170" />
+      <el-table-column label="题目数" width="90">
+        <template #default="{ row }">{{ row.problemIds?.length || 0 }}</template>
+      </el-table-column>
+      <el-table-column label="状态" width="90">
+        <template #default="{ row }">
+          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="230">
+        <template #default="{ row }">
+          <el-button link type="primary" :icon="Edit" @click="openEditDialog(row)">编辑</el-button>
+          <el-button
+            v-if="row.type === 'ACCOUNT'"
+            link
+            type="primary"
+            :icon="Upload"
+            @click="openAccounts(row)"
+          >
+            账号
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑比赛' : '新建比赛'" width="720px">
+      <el-form label-width="90px">
+        <el-form-item label="标题">
+          <el-input v-model="form.title" placeholder="请输入比赛标题" />
+        </el-form-item>
+        <el-form-item label="说明">
+          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入比赛说明" />
+        </el-form-item>
+        <el-form-item label="类型">
+          <el-radio-group v-model="form.type">
+            <el-radio-button label="PUBLIC">公开赛</el-radio-button>
+            <el-radio-button label="ACCOUNT">账号赛</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="时间">
+          <el-date-picker
+            v-model="form.timeRange"
+            type="datetimerange"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+          />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
+        </el-form-item>
+        <el-form-item label="题目">
+          <el-select v-model="form.problemIds" multiple filterable collapse-tags collapse-tags-tooltip placeholder="请选择题目">
+            <el-option
+              v-for="problem in problems"
+              :key="problem.id"
+              :label="`${problem.customId} ${problem.title}`"
+              :value="problem.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveContest">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="accountDrawerVisible" :title="accountContestTitle" size="720px">
+      <div class="drawer-tools">
+        <el-upload
+          ref="uploadRef"
+          :show-file-list="false"
+          accept=".csv,.xlsx"
+          :http-request="importAccounts"
+        >
+          <el-button type="primary" :icon="Upload">导入 CSV/xlsx</el-button>
+        </el-upload>
+        <el-button :icon="Download" @click="downloadImportRows">下载本次账号密码</el-button>
+        <span class="tip">模板字段：姓名、年级、班级、账号、密码；账号或密码为空时自动生成。</span>
+      </div>
+
+      <el-table v-if="importRows.length" :data="importRows" border class="import-result">
+        <el-table-column prop="realName" label="姓名" />
+        <el-table-column prop="grade" label="年级" />
+        <el-table-column prop="className" label="班级" />
+        <el-table-column prop="username" label="账号" />
+        <el-table-column prop="plainPassword" label="初始密码" />
+      </el-table>
+
+      <el-table :data="accounts" border>
+        <el-table-column prop="realName" label="姓名" />
+        <el-table-column prop="grade" label="年级" />
+        <el-table-column prop="className" label="班级" />
+        <el-table-column prop="username" label="账号" />
+        <el-table-column label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110">
+          <template #default="{ row }">
+            <el-button link type="primary" :icon="Key" @click="resetAccountPassword(row)">重置密码</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-drawer>
+  </section>
+</template>
+
+<style scoped>
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+.drawer-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tip {
+  color: #667085;
+  font-size: 13px;
+}
+.import-result {
+  margin-bottom: 18px;
+}
+</style>

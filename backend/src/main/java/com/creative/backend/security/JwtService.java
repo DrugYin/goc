@@ -45,6 +45,10 @@ public class JwtService {
         return createToken(userId, username, List.of(), "refresh", refreshTokenTtl);
     }
 
+    public String createContestToken(Long accountId, String username) {
+        return createToken(accountId, username, List.of(), "contest", refreshTokenTtl);
+    }
+
     public Instant refreshTokenExpiresAt() {
         return Instant.now().plus(refreshTokenTtl);
     }

@@ -19,5 +19,15 @@ export const adminApis = {
   getRouteComponents: () => request.get('/admin/routes/components'),
   getConfigs: () => request.get('/admin/configs'),
   updateConfig: (data) => request.put('/admin/configs', data),
-  getAuditLogs: () => request.get('/admin/audit-logs')
+  getAuditLogs: () => request.get('/admin/audit-logs'),
+  getContests: () => request.get('/admin/contests'),
+  createContest: (data) => request.post('/admin/contests', data),
+  updateContest: (id, data) => request.put(`/admin/contests/${id}`, data),
+  getContestAccounts: (id) => request.get(`/admin/contests/${id}/accounts`),
+  resetContestAccountPassword: (contestId, accountId) => request.put(`/admin/contests/${contestId}/accounts/${accountId}/password`),
+  importContestAccounts: (id, file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request.post(`/admin/contests/${id}/accounts/import`, formData)
+  }
 }

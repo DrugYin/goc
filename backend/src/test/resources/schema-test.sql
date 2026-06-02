@@ -6,6 +6,11 @@ DROP TABLE IF EXISTS sys_refresh_token;
 DROP TABLE IF EXISTS sys_user_role;
 DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
+DROP TABLE IF EXISTS sys_contest_submission;
+DROP TABLE IF EXISTS sys_contest_participant;
+DROP TABLE IF EXISTS sys_contest_account;
+DROP TABLE IF EXISTS sys_contest_problem;
+DROP TABLE IF EXISTS sys_contest;
 DROP TABLE IF EXISTS sys_problem_score;
 DROP TABLE IF EXISTS sys_problem;
 
@@ -28,6 +33,65 @@ CREATE TABLE sys_problem_score (
     detail VARCHAR(255) NOT NULL,
     raw_text VARCHAR(2000) NOT NULL,
     gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sys_contest (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    description VARCHAR(1000),
+    type VARCHAR(20) NOT NULL,
+    start_time DATETIME NOT NULL,
+    end_time DATETIME NOT NULL,
+    status INT DEFAULT 1,
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
+    gmt_modified DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sys_contest_problem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    contest_id BIGINT NOT NULL,
+    problem_id BIGINT NOT NULL,
+    sort_order INT DEFAULT 0,
+    UNIQUE (contest_id, problem_id)
+);
+
+CREATE TABLE sys_contest_account (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    contest_id BIGINT NOT NULL,
+    real_name VARCHAR(50) NOT NULL,
+    grade VARCHAR(50),
+    class_name VARCHAR(50),
+    username VARCHAR(50) NOT NULL,
+    password VARCHAR(100) NOT NULL,
+    status INT DEFAULT 1,
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
+    gmt_modified DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (contest_id, username)
+);
+
+CREATE TABLE sys_contest_participant (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    contest_id BIGINT NOT NULL,
+    participant_type VARCHAR(20) NOT NULL,
+    user_id BIGINT,
+    account_id BIGINT,
+    participant_name VARCHAR(50) NOT NULL,
+    grade VARCHAR(50),
+    class_name VARCHAR(50),
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (contest_id, user_id),
+    UNIQUE (contest_id, account_id)
+);
+
+CREATE TABLE sys_contest_submission (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    contest_id BIGINT NOT NULL,
+    participant_id BIGINT NOT NULL,
+    problem_id BIGINT NOT NULL,
+    score INT NOT NULL,
+    detail VARCHAR(255) NOT NULL,
+    raw_text VARCHAR(2000) NOT NULL,
+    submit_time DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 INSERT INTO sys_problem (custom_id, title, status, url, difficulty)
@@ -134,7 +198,8 @@ VALUES
 ('/admin/roles', 'AdminRoles', '角色管理', 'AdminRoles', 'Lock', 0, 30, TRUE, 1),
 ('/admin/routes', 'AdminRoutes', '路由管理', 'AdminRoutes', 'Menu', 0, 40, TRUE, 1),
 ('/admin/config', 'AdminConfig', '项目配置', 'AdminConfig', 'Setting', 0, 50, TRUE, 1),
-('/admin/audit-logs', 'AdminAuditLogs', '审计日志', 'AdminAuditLogs', 'Document', 0, 60, TRUE, 1);
+('/admin/audit-logs', 'AdminAuditLogs', '审计日志', 'AdminAuditLogs', 'Document', 0, 60, TRUE, 1),
+('/admin/contests', 'AdminContests', '比赛管理', 'AdminContests', 'Trophy', 0, 70, TRUE, 1);
 
 INSERT INTO sys_role_route (role_id, route_id)
 SELECT 1, id FROM sys_route;
