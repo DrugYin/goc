@@ -33,6 +33,75 @@ CREATE TABLE IF NOT EXISTS sys_problem_score (
     INDEX idx_gmt_create (gmt_create)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目测评成绩表';
 
+CREATE TABLE IF NOT EXISTS sys_contest (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    title VARCHAR(100) NOT NULL COMMENT '比赛标题',
+    description VARCHAR(1000) COMMENT '比赛说明',
+    type VARCHAR(20) NOT NULL COMMENT '比赛类型：PUBLIC-公开赛，ACCOUNT-账号赛',
+    start_time DATETIME NOT NULL COMMENT '开始时间',
+    end_time DATETIME NOT NULL COMMENT '结束时间',
+    status INT DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    gmt_modified DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
+    INDEX idx_type (type),
+    INDEX idx_time (start_time, end_time),
+    INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='比赛表';
+
+CREATE TABLE IF NOT EXISTS sys_contest_problem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    contest_id BIGINT NOT NULL COMMENT '比赛ID',
+    problem_id BIGINT NOT NULL COMMENT '题目ID',
+    sort_order INT DEFAULT 0 COMMENT '排序',
+    UNIQUE KEY uk_contest_problem (contest_id, problem_id),
+    INDEX idx_contest_id (contest_id),
+    INDEX idx_problem_id (problem_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='比赛题目表';
+
+CREATE TABLE IF NOT EXISTS sys_contest_account (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    contest_id BIGINT NOT NULL COMMENT '比赛ID',
+    real_name VARCHAR(50) NOT NULL COMMENT '姓名',
+    grade VARCHAR(50) COMMENT '年级',
+    class_name VARCHAR(50) COMMENT '班级',
+    username VARCHAR(50) NOT NULL COMMENT '比赛账号',
+    password VARCHAR(100) NOT NULL COMMENT 'BCrypt密码哈希',
+    status INT DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    gmt_modified DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
+    UNIQUE KEY uk_contest_username (contest_id, username),
+    INDEX idx_contest_id (contest_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='比赛账号表';
+
+CREATE TABLE IF NOT EXISTS sys_contest_participant (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    contest_id BIGINT NOT NULL COMMENT '比赛ID',
+    participant_type VARCHAR(20) NOT NULL COMMENT '参赛者类型：USER/ACCOUNT',
+    user_id BIGINT COMMENT '普通用户ID',
+    account_id BIGINT COMMENT '比赛账号ID',
+    participant_name VARCHAR(50) NOT NULL COMMENT '参赛者显示名称',
+    grade VARCHAR(50) COMMENT '年级',
+    class_name VARCHAR(50) COMMENT '班级',
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    UNIQUE KEY uk_contest_user (contest_id, user_id),
+    UNIQUE KEY uk_contest_account (contest_id, account_id),
+    INDEX idx_contest_id (contest_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='比赛参赛者表';
+
+CREATE TABLE IF NOT EXISTS sys_contest_submission (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    contest_id BIGINT NOT NULL COMMENT '比赛ID',
+    participant_id BIGINT NOT NULL COMMENT '参赛者ID',
+    problem_id BIGINT NOT NULL COMMENT '题目ID',
+    score INT NOT NULL COMMENT '得分',
+    detail VARCHAR(255) NOT NULL COMMENT '测评详情',
+    raw_text VARCHAR(2000) NOT NULL COMMENT '原始测评结果',
+    submit_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
+    INDEX idx_contest_participant (contest_id, participant_id),
+    INDEX idx_contest_problem (contest_id, problem_id),
+    INDEX idx_submit_time (submit_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='比赛提交表';
+
 -- 创建用户表
 CREATE TABLE IF NOT EXISTS sys_user (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
@@ -146,7 +215,8 @@ INSERT IGNORE INTO sys_route (id, path, name, title, component, icon, parent_id,
 (3, '/admin/roles', 'AdminRoles', '角色管理', 'AdminRoles', 'Lock', 0, 30, 1, 1),
 (4, '/admin/routes', 'AdminRoutes', '路由管理', 'AdminRoutes', 'Menu', 0, 40, 1, 1),
 (5, '/admin/config', 'AdminConfig', '项目配置', 'AdminConfig', 'Setting', 0, 50, 1, 1),
-(6, '/admin/audit-logs', 'AdminAuditLogs', '审计日志', 'AdminAuditLogs', 'Document', 0, 60, 1, 1);
+(6, '/admin/audit-logs', 'AdminAuditLogs', '审计日志', 'AdminAuditLogs', 'Document', 0, 60, 1, 1),
+(7, '/admin/contests', 'AdminContests', '比赛管理', 'AdminContests', 'Trophy', 0, 70, 1, 1);
 
 INSERT IGNORE INTO sys_role_route (role_id, route_id)
 SELECT 1, id FROM sys_route;

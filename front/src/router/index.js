@@ -17,6 +17,21 @@ const routes = [
     component: () => import('@/views/practice/ProblemPractice.vue')
   },
   {
+    path: '/contests',
+    name: 'ContestList',
+    component: () => import('@/views/contest/ContestList.vue')
+  },
+  {
+    path: '/contests/:id',
+    name: 'ContestDetail',
+    component: () => import('@/views/contest/ContestDetail.vue')
+  },
+  {
+    path: '/contests/:contestId/practice/:problemId',
+    name: 'ContestPractice',
+    component: () => import('@/views/contest/ContestPractice.vue')
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/views/auth/LoginPage.vue')
@@ -66,6 +81,11 @@ const routes = [
         path: 'audit-logs',
         name: 'AdminAuditLogs',
         component: () => import('@/views/admin/AdminAuditLogs.vue')
+      },
+      {
+        path: 'contests',
+        name: 'AdminContests',
+        component: () => import('@/views/admin/AdminContests.vue')
       }
     ]
   }

@@ -20,6 +20,7 @@ const logout = () => {
     </div>
     <div class="actions">
       <el-button text @click="router.push({ name: 'home' })">题库</el-button>
+      <el-button text @click="router.push({ name: 'ContestList' })">比赛</el-button>
       <el-button v-if="isLoggedIn && hasAdminRole" text @click="router.push('/admin')">后台</el-button>
       <el-button v-if="!isLoggedIn" text @click="router.push('/login')">登录</el-button>
       <el-button v-if="!isLoggedIn" type="primary" @click="router.push('/register')">注册</el-button>

@@ -36,7 +36,8 @@ public class AdminRouteController {
             "AdminRoles", "角色管理",
             "AdminRoutes", "路由管理",
             "AdminConfig", "项目配置",
-            "AdminAuditLogs", "审计日志"
+            "AdminAuditLogs", "审计日志",
+            "AdminContests", "比赛管理"
     );
 
     private final SysRouteMapper routeMapper;
