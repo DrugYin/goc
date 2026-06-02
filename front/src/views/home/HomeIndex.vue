@@ -1,23 +1,34 @@
 <script setup>
 import {reactive, ref, onMounted} from 'vue'
 import { Search } from '@element-plus/icons-vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { problemApis } from '@/api/problem'
+import { buildProblemListQuery, normalizeProblemListQuery } from '@/utils/problemListState'
 
+const route = useRoute()
 const router = useRouter()
+const initialState = normalizeProblemListQuery(route.query)
 
 const formRef = reactive({
-  page: 1,
-  pageSize: 20,
+  page: initialState.page,
+  pageSize: initialState.pageSize,
   total: 0,
-  difficulties: [1, 2, 3, 4, 5],
-  searchStr: ''
+  difficulties: initialState.difficulties,
+  searchStr: initialState.searchStr
 })
 
 const problemList = ref([])
 
+const syncListQuery = () => {
+  router.replace({
+    name: 'home',
+    query: buildProblemListQuery(formRef)
+  })
+}
+
 const getList = async () => {
   try {
+    syncListQuery()
     const res = await problemApis.getProblemList(formRef)
     
     // 根据后端实际返回的数据结构调整
@@ -30,6 +41,12 @@ const getList = async () => {
 
 const handleSizeChange = (newSize) => {
   formRef.pageSize = newSize
+  formRef.page = 1
+  getList()
+}
+
+const handleSearch = () => {
+  formRef.page = 1
   getList()
 }
 
@@ -38,7 +55,11 @@ const handleProblemClick = (problem) => {
   router.push({
     name: 'ProblemPractice',
     params: { id: problem.id },
-    query: { title: problem.title, customId: problem.customId }
+    query: {
+      ...buildProblemListQuery(formRef),
+      title: problem.title,
+      customId: problem.customId
+    }
   })
 }
 
@@ -46,7 +67,8 @@ const getRandomProblem = () => {
   problemApis.getRandomProblem().then(res => {
     router.push({
       name: 'ProblemPractice',
-      params: { id: res.data.id }
+      params: { id: res.data.id },
+      query: buildProblemListQuery(formRef)
     })
   })
 }
@@ -90,7 +112,7 @@ onMounted(() => {
               type="primary"
               round :icon="Search"
               size="large"
-              @click="getList">
+              @click="handleSearch">
             搜索
           </el-button>
         </div>
