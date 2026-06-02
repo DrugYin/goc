@@ -27,12 +27,14 @@ const form = reactive({
 
 const accountContestTitle = computed(() => activeContest.value?.title || '比赛账号')
 
+const PROBLEM_SELECT_LIMIT = 1000
+
 const loadData = async () => {
   loading.value = true
   try {
     const [contestRes, problemRes] = await Promise.all([
       adminApis.getContests(),
-      problemApis.getProblemList({ page: 1, pageSize: 1000 })
+      problemApis.getProblemList({ page: 1, pageSize: PROBLEM_SELECT_LIMIT })
     ])
     contests.value = contestRes.data || []
     problems.value = problemRes.data?.data || []

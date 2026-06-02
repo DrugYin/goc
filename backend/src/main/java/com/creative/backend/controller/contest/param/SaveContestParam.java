@@ -16,4 +16,7 @@ public record SaveContestParam(
         Integer status,
         @NotEmpty(message = "比赛题目不能为空") List<Long> problemIds
 ) {
+    public SaveContestParam withId(Long id) {
+        return new SaveContestParam(id, title, description, type, startTime, endTime, status, problemIds);
+    }
 }

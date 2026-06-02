@@ -1,20 +1,16 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { currentConfig } from '@/config'
 import { contestApis } from '@/api/contest'
 import { getContestToken } from '@/utils/contestAuth'
-import { parseScoreRows, parseScoreText } from '@/utils/scoreParser'
+import { useScorePolling } from '@/composables/useScorePolling'
 
 const route = useRoute()
 const router = useRouter()
 const frameRef = ref(null)
-const latestScore = ref(null)
-const saveState = ref('等待提交')
-const savedSignature = ref('')
-let pollTimer = null
 
 const contestId = computed(() => Number(route.params.contestId))
 const problemId = computed(() => Number(route.params.problemId))
@@ -22,69 +18,14 @@ const problemTitle = computed(() => route.query.title || `题目 ${problemId.val
 const problemMeta = computed(() => route.query.customId ? `#${route.query.customId}` : '')
 const proxyUrl = computed(() => `${currentConfig.baseURL}/problem/proxy/view/${problemId.value}`)
 
-const readScoreFromFrame = () => {
-  const rootDocument = frameRef.value?.contentDocument
-  if (!rootDocument) return null
-  for (const judgeFrame of rootDocument.querySelectorAll('iframe[id^="layui-layer-iframe"]')) {
-    const scoreDisplay = judgeFrame.contentDocument?.querySelector('#scoreDisplay')
-    const rawText = scoreDisplay?.innerText?.trim()
-    if (rawText?.includes('测试完成')) {
-      const scoreRows = [...scoreDisplay.querySelectorAll('tr')]
-        .map(row => [...row.children].map(cell => cell.innerText.trim()))
-      return parseScoreRows(scoreRows, rawText) || parseScoreText(rawText)
-    }
-  }
-  return null
-}
-
-const saveScore = async (scoreResult) => {
-  const signature = `${scoreResult.score}:${scoreResult.detail}:${scoreResult.rawText}`
-  if (signature === savedSignature.value) return
-  savedSignature.value = signature
-  latestScore.value = scoreResult
-  saveState.value = '保存中'
-  try {
-    await contestApis.submitContestScore(contestId.value, {
-      problemId: problemId.value,
-      score: scoreResult.score,
-      detail: scoreResult.detail,
-      rawText: scoreResult.rawText
-    }, getContestToken(contestId.value))
-    saveState.value = '已保存'
-    ElMessage.success('比赛成绩已保存')
-  } catch {
-    savedSignature.value = ''
-    saveState.value = '保存失败'
-  }
-}
-
-const pollScore = () => {
-  try {
-    const scoreResult = readScoreFromFrame()
-    if (scoreResult) {
-      saveScore(scoreResult)
-      window.clearInterval(pollTimer)
-    }
-  } catch {
-    saveState.value = '等待同源代理'
-  }
-}
-
-const startPolling = () => {
-  window.clearInterval(pollTimer)
-  saveState.value = '等待提交'
-  pollTimer = window.setInterval(pollScore, 1000)
-}
-
-const reloadPractice = () => {
-  latestScore.value = null
-  savedSignature.value = ''
-  frameRef.value?.contentWindow?.location.reload()
-  startPolling()
-}
-
-onBeforeUnmount(() => {
-  window.clearInterval(pollTimer)
+const { latestScore, saveState, startPolling, reloadPractice } = useScorePolling(frameRef, async (scoreResult) => {
+  await contestApis.submitContestScore(contestId.value, {
+    problemId: problemId.value,
+    score: scoreResult.score,
+    detail: scoreResult.detail,
+    rawText: scoreResult.rawText
+  }, getContestToken(contestId.value))
+  ElMessage.success('比赛成绩已保存')
 })
 </script>
 

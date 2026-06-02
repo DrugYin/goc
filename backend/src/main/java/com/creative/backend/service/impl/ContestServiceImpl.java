@@ -51,8 +51,6 @@ import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -350,11 +348,12 @@ public class ContestServiceImpl implements ContestService {
     }
 
     private CurrentUser currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUser user)) {
+        try {
+            return SecurityUtils.currentUser();
+        } catch (IllegalStateException e) {
             BusinessException.throwException("请先登录");
+            return null;
         }
-        return (CurrentUser) authentication.getPrincipal();
     }
 
     private SysContestParticipant ensureUserParticipant(Long contestId, CurrentUser currentUser) {
@@ -527,12 +526,16 @@ public class ContestServiceImpl implements ContestService {
     }
 
     private String generateUsername(Long contestId, int rowIndex) {
-        String username;
         int suffix = rowIndex;
-        do {
-            username = "c" + contestId + "-" + String.format("%03d", suffix++);
-        } while (accountExists(contestId, username));
-        return username;
+        int maxRetries = 10000;
+        for (int i = 0; i < maxRetries; i++) {
+            String username = "c" + contestId + "-" + String.format("%03d", suffix++);
+            if (!accountExists(contestId, username)) {
+                return username;
+            }
+        }
+        BusinessException.throwException("无法生成唯一账号，请手动指定账号");
+        return null;
     }
 
     private String generatePassword() {

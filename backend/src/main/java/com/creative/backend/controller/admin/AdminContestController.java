@@ -38,16 +38,7 @@ public class AdminContestController {
 
     @PutMapping("/{id}")
     public ResponseResult<ContestVO> updateContest(@PathVariable Long id, @Valid @RequestBody SaveContestParam param) {
-        SaveContestParam merged = new SaveContestParam(
-                id,
-                param.title(),
-                param.description(),
-                param.type(),
-                param.startTime(),
-                param.endTime(),
-                param.status(),
-                param.problemIds());
-        return ResponseResult.success(contestService.saveContest(merged));
+        return ResponseResult.success(contestService.saveContest(param.withId(id)));
     }
 
     @GetMapping("/{id}/accounts")
