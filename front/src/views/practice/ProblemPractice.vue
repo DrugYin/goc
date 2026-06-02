@@ -95,6 +95,16 @@ const reloadPractice = () => {
   startPolling()
 }
 
+const returnToProblemList = () => {
+  const listQuery = Object.fromEntries(
+    Object.entries(route.query).filter(([key]) => !['title', 'customId'].includes(key))
+  )
+  router.push({
+    name: 'home',
+    query: listQuery
+  })
+}
+
 onBeforeUnmount(() => {
   window.clearInterval(pollTimer)
 })
@@ -104,7 +114,7 @@ onBeforeUnmount(() => {
   <div class="practice-page">
     <div class="practice-toolbar">
       <div class="title-group">
-        <el-button :icon="ArrowLeft" text @click="router.push({ name: 'home' })">返回题库</el-button>
+        <el-button :icon="ArrowLeft" text @click="returnToProblemList">返回题库</el-button>
         <div>
           <div class="problem-title">{{ problemTitle }}</div>
           <div class="problem-meta">{{ problemMeta }}</div>
