@@ -5,6 +5,7 @@ import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { currentConfig } from '@/config'
 import { problemApis } from '@/api/problem'
+import { parseScoreText } from '@/utils/scoreParser'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,19 +19,6 @@ const problemId = computed(() => Number(route.params.id))
 const problemTitle = computed(() => route.query.title || `题目 ${problemId.value}`)
 const problemMeta = computed(() => route.query.customId ? `#${route.query.customId}` : '')
 const proxyUrl = computed(() => `${currentConfig.baseURL}/problem/proxy/view/${problemId.value}`)
-
-const parseScoreText = (rawText) => {
-  const compactText = rawText.replace(/\s+/g, ' ').trim()
-  const match = compactText.match(/(\d+)\s+(\d{1,3})\s+[✔✓]?\s*(.+)$/)
-  if (!match) {
-    return null
-  }
-  return {
-    score: Number(match[2]),
-    detail: match[3].trim(),
-    rawText
-  }
-}
 
 const readScoreFromFrame = () => {
   const rootDocument = frameRef.value?.contentDocument
