@@ -17,7 +17,7 @@ const buildAccountSecurityRows = (user = {}) => [
   {
     key: 'account',
     label: '账号',
-    value: String(user.id || user.username || '未设置'),
+    value: String(user.username || '未设置'),
     icon: 'User'
   },
   {
@@ -34,9 +34,24 @@ const buildAccountSecurityRows = (user = {}) => [
   }
 ]
 
+const buildProfileForm = (user = {}) => ({
+  username: user.username || '',
+  nickname: user.nickname?.trim() || '',
+  email: user.email?.trim() || ''
+})
+
+const mergeProfileUser = (currentUser = {}, profile = {}) => ({
+  ...currentUser,
+  username: profile.username || currentUser.username,
+  nickname: profile.nickname,
+  email: profile.email || ''
+})
+
 const getProfileMenuItems = () => PROFILE_MENU_ITEMS.map((item) => ({ ...item }))
 
 module.exports = {
+  buildProfileForm,
   buildAccountSecurityRows,
+  mergeProfileUser,
   getProfileMenuItems
 }

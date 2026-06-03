@@ -38,6 +38,11 @@ export const setAccessToken = (token) => {
   authState.token = token
 }
 
+export const setCurrentUser = (user) => {
+  localStorage.setItem(USER_KEY, JSON.stringify(user))
+  authState.user = user
+}
+
 export const clearAuthSession = () => {
   localStorage.removeItem(ACCESS_TOKEN_KEY)
   localStorage.removeItem(REFRESH_TOKEN_KEY)

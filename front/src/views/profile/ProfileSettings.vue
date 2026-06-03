@@ -1,10 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, Edit, Lock, Message, User } from '@element-plus/icons-vue'
-import { authState } from '@/utils/auth'
-import { buildAccountSecurityRows, getProfileMenuItems } from '@/utils/accountSettings'
+import { authApis } from '@/api/auth'
+import { authState, setCurrentUser } from '@/utils/auth'
+import { buildAccountSecurityRows, buildProfileForm, getProfileMenuItems, mergeProfileUser } from '@/utils/accountSettings'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,18 +21,66 @@ const user = computed(() => authState.user || {})
 const activeRouteName = computed(() => route.name)
 const displayName = computed(() => user.value.nickname || user.value.username || 'GoC 用户')
 const accountRows = computed(() => buildAccountSecurityRows(user.value))
-const roleText = computed(() => {
-  const roles = user.value.roles || []
-  return roles.length ? roles.join('、') : '普通用户'
-})
+const editingProfile = ref(false)
+const savingProfile = ref(false)
+const profileForm = reactive(buildProfileForm(user.value))
 
 const goMenu = (item) => {
   router.push({ name: item.routeName })
 }
 
-const showPendingMessage = () => {
+const resetProfileForm = () => {
+  Object.assign(profileForm, buildProfileForm(user.value))
+}
+
+watch(user, resetProfileForm, { immediate: true })
+
+const startProfileEdit = () => {
+  resetProfileForm()
+  editingProfile.value = true
+}
+
+const cancelProfileEdit = () => {
+  resetProfileForm()
+  editingProfile.value = false
+}
+
+const saveProfile = async () => {
+  savingProfile.value = true
+  try {
+    const res = await authApis.updateProfile({
+      nickname: profileForm.nickname,
+      email: profileForm.email
+    })
+    setCurrentUser(mergeProfileUser(user.value, res.data))
+    editingProfile.value = false
+    ElMessage.success('个人资料已更新')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  } finally {
+    savingProfile.value = false
+  }
+}
+
+const loadCurrentProfile = async () => {
+  try {
+    const res = await authApis.me()
+    setCurrentUser(mergeProfileUser(user.value, res.data))
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  }
+}
+
+const editAccountRow = (row) => {
+  if (row.key === 'email') {
+    router.push({ name: 'ProfileInfo' })
+    startProfileEdit()
+    return
+  }
   ElMessage.info('账号资料编辑功能暂未开放')
 }
+
+onMounted(loadCurrentProfile)
 </script>
 
 <template>
@@ -67,7 +116,7 @@ const showPendingMessage = () => {
               <span>{{ row.label }}</span>
             </div>
             <strong>{{ row.value }}</strong>
-            <el-button link :icon="Edit" @click="showPendingMessage">编辑</el-button>
+            <el-button link :icon="Edit" @click="editAccountRow(row)">编辑</el-button>
           </div>
         </div>
 
@@ -77,19 +126,38 @@ const showPendingMessage = () => {
             <h2>{{ displayName }}</h2>
             <p>{{ user.username || '暂未设置用户名' }}</p>
           </div>
-          <div class="info-grid">
+          <el-form v-if="editingProfile" class="profile-form" label-position="top" @submit.prevent>
+            <el-form-item label="账号">
+              <el-input v-model="profileForm.username" size="large" disabled />
+            </el-form-item>
+            <el-form-item label="昵称">
+              <el-input v-model="profileForm.nickname" size="large" maxlength="50" show-word-limit />
+            </el-form-item>
+            <el-form-item label="电子邮箱">
+              <el-input v-model="profileForm.email" size="large" maxlength="100" placeholder="未绑定" />
+            </el-form-item>
+            <div class="form-actions">
+              <el-button @click="cancelProfileEdit">取消</el-button>
+              <el-button type="primary" :loading="savingProfile" @click="saveProfile">保存</el-button>
+            </div>
+          </el-form>
+          <div v-else class="info-grid">
             <div class="info-item">
               <span>账号</span>
-              <strong>{{ user.id || user.username || '未设置' }}</strong>
+              <strong>{{ user.username || '未设置' }}</strong>
             </div>
             <div class="info-item">
-              <span>角色</span>
-              <strong>{{ roleText }}</strong>
+              <span>电子邮箱</span>
+              <strong>{{ user.email || '未绑定' }}</strong>
             </div>
             <div class="info-item">
               <span>密码状态</span>
               <strong>{{ user.forcePasswordChange ? '需修改密码' : '正常' }}</strong>
             </div>
+            <button class="account-shortcut" type="button" @click="startProfileEdit">
+              <span>修改个人资料</span>
+              <el-icon><Edit /></el-icon>
+            </button>
             <button class="account-shortcut" type="button" @click="router.push({ name: 'ProfileAccount' })">
               <span>查看账号安全</span>
               <el-icon><ArrowRight /></el-icon>
@@ -251,6 +319,17 @@ const showPendingMessage = () => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.profile-form {
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .info-item,
