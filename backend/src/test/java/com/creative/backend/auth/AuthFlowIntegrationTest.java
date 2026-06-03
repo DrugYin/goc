@@ -222,15 +222,66 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.code").value(200));
     }
 
+    @Test
+    void returnsLatestProblemScoreForCurrentUserAndProblem() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "score_user",
+                                  "password": "Score12345",
+                                  "nickname": "Score User"
+                                }
+                                """))
+                .andExpect(status().isOk());
+        String accessToken = login("score_user", "Score12345");
+
+        mockMvc.perform(post("/problem/score")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "problemId": 1,
+                                  "score": 60,
+                                  "detail": "首次提交",
+                                  "rawText": "测试完成 60"
+                                }
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/problem/score")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "problemId": 1,
+                                  "score": 90,
+                                  "detail": "最近提交",
+                                  "rawText": "测试完成 90"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/problem/score/latest/1")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.score").value(90))
+                .andExpect(jsonPath("$.data.detail").value("最近提交"))
+                .andExpect(jsonPath("$.data.rawText").value("测试完成 90"));
+    }
+
     private String adminAccessToken() throws Exception {
+        return login("admin", "ChangeMe123");
+    }
+
+    private String login(String username, String password) throws Exception {
         String loginResponse = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "admin",
-                                  "password": "ChangeMe123"
+                                  "username": "%s",
+                                  "password": "%s"
                                 }
-                                """))
+                                """.formatted(username, password)))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()

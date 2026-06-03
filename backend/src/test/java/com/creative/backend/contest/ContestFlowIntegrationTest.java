@@ -143,6 +143,26 @@ class ContestFlowIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
+        mockMvc.perform(post("/contests/" + contestId + "/submissions")
+                        .header("X-GoC-Contest-Token", contestToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "problemId": 1,
+                                  "score": 80,
+                                  "detail": "最近一次提交",
+                                  "rawText": "测试完成 80"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/contests/" + contestId + "/submissions/latest/1")
+                        .header("X-GoC-Contest-Token", contestToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.score").value(80))
+                .andExpect(jsonPath("$.data.detail").value("最近一次提交"))
+                .andExpect(jsonPath("$.data.rawText").value("测试完成 80"));
 
         mockMvc.perform(get("/contests/" + contestId + "/ranking")
                         .header("X-GoC-Contest-Token", contestToken))
