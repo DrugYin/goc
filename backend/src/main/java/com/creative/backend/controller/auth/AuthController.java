@@ -38,6 +38,12 @@ public class AuthController {
         return ResponseResult.success(authService.refresh(param));
     }
 
+    @PostMapping("/logout")
+    public ResponseResult<Void> logout(@Valid @RequestBody RefreshTokenParam param) {
+        authService.logout(param);
+        return ResponseResult.success();
+    }
+
     @GetMapping("/me")
     public ResponseResult<LoginUserVO> me() {
         return ResponseResult.success(authService.me());

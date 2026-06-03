@@ -14,5 +14,7 @@ public interface AuthService {
 
     AuthTokenVO refresh(RefreshTokenParam param);
 
+    void logout(RefreshTokenParam param);
+
     LoginUserVO me();
 }

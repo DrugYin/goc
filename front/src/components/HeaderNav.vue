@@ -1,14 +1,20 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
-import { authState, clearAuthSession, hasAdminRole, isLoggedIn } from '@/utils/auth'
+import { authApis } from '@/api/auth'
+import { logoutWithServer } from '@/utils/authFlow'
+import { authState, clearAuthSession, getRefreshToken, hasAdminRole, isLoggedIn } from '@/utils/auth'
 
 const router = useRouter()
 const user = computed(() => authState.user)
 
-const logout = () => {
-  clearAuthSession()
-  router.push({ name: 'home' })
+const logout = async () => {
+  await logoutWithServer({
+    getRefreshToken,
+    logoutApi: authApis.logout,
+    clearAuthSession,
+    navigate: (path) => router.push(path)
+  })
 }
 
 </script>

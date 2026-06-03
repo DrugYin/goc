@@ -1,7 +1,8 @@
 import axios from 'axios'
 import { currentConfig } from '@/config'
 import { ElMessage } from 'element-plus'
-import { clearAuthSession, getAccessToken, getRefreshToken, setAccessToken } from '@/utils/auth'
+import { clearAuthSession, getAccessToken, getRefreshToken, setAuthSession } from '@/utils/auth'
+import { applyRefreshedSession } from '@/utils/authFlow'
 
 const CLIENT_VERSION = '2026-04-09-cors-fix'
 let refreshingPromise = null
@@ -86,8 +87,7 @@ const handleUnauthorized = async (error) => {
     const response = await refreshingPromise
     refreshingPromise = null
     const data = response.data.data
-    setAccessToken(data.accessToken)
-    originalRequest.headers.Authorization = `Bearer ${data.accessToken}`
+    applyRefreshedSession(data, originalRequest, setAuthSession)
     return service(originalRequest)
   } catch (refreshError) {
     refreshingPromise = null
