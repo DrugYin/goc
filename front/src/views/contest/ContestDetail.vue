@@ -14,7 +14,12 @@ import {
 } from '@element-plus/icons-vue'
 import { contestApis } from '@/api/contest'
 import { authState, isLoggedIn } from '@/utils/auth'
-import { getContestSession, getContestToken, setContestSession } from '@/utils/contestAuth'
+import {
+  getContestJoined,
+  getContestToken,
+  setContestJoined,
+  setContestSession
+} from '@/utils/contestAuth'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,9 +32,13 @@ const activeView = ref('home')
 const loginForm = reactive({ username: '', password: '' })
 
 const contestToken = computed(() => getContestToken(contestId.value))
-const contestSession = computed(() => getContestSession(contestId.value))
+const hasJoinedPublicContest = computed(() => getContestJoined(contestId.value, authState.user?.id))
 const isAccountContest = computed(() => contest.value?.type === 'ACCOUNT')
-const canEnter = computed(() => isAccountContest.value ? Boolean(contestToken.value) : isLoggedIn.value)
+const canEnter = computed(() => {
+  if (!contest.value) return false
+  return isAccountContest.value ? Boolean(contestToken.value) : Boolean(isLoggedIn.value && hasJoinedPublicContest.value)
+})
+const showEntryCard = computed(() => Boolean(contest.value && !canEnter.value))
 
 const navItems = [
   { key: 'home', label: '首页', icon: House },
@@ -39,6 +48,10 @@ const navItems = [
 ]
 
 const setActiveView = (key) => {
+  if (key !== 'home' && !canEnter.value) {
+    ElMessage.warning(isAccountContest.value ? '请先登录比赛账号' : '请先加入比赛')
+    return
+  }
   activeView.value = key
 }
 
@@ -116,6 +129,7 @@ const joinPublicContest = async () => {
     return
   }
   await contestApis.joinContest(contestId.value)
+  setContestJoined(contestId.value, authState.user?.id)
   ElMessage.success('已加入比赛')
   await loadDetail()
 }
@@ -189,7 +203,7 @@ onMounted(loadDetail)
           v-for="item in navItems"
           :key="item.key"
           class="side-nav-item"
-          :class="{ active: activeView === item.key }"
+          :class="{ active: activeView === item.key, locked: item.key !== 'home' && !canEnter }"
           type="button"
           @click="setActiveView(item.key)"
         >
@@ -207,6 +221,24 @@ onMounted(loadDetail)
             </article>
 
             <div class="home-aside">
+              <article v-if="showEntryCard" class="entry-card">
+                <template v-if="contest?.type === 'PUBLIC'">
+                  <div>
+                    <h2>加入比赛</h2>
+                    <p>{{ authState.user?.nickname || authState.user?.username || '当前账号' }}</p>
+                  </div>
+                  <el-button type="primary" :icon="Trophy" @click="joinPublicContest">加入比赛</el-button>
+                </template>
+                <template v-else>
+                  <el-form class="account-form" @submit.prevent>
+                    <h2>比赛账号登录</h2>
+                    <el-input v-model="loginForm.username" placeholder="比赛账号" />
+                    <el-input v-model="loginForm.password" type="password" show-password placeholder="密码" />
+                    <el-button type="primary" :icon="Key" @click="loginContestAccount">登录比赛账号</el-button>
+                  </el-form>
+                </template>
+              </article>
+
               <article class="info-card">
                 <h2>比赛信息</h2>
                 <div class="info-row">
@@ -246,30 +278,6 @@ onMounted(loadDetail)
                     <p>{{ formatDateTime(contest?.endTime) }}</p>
                   </div>
                 </div>
-              </article>
-
-              <article class="identity-card">
-                <template v-if="contest?.type === 'PUBLIC'">
-                  <div>
-                    <h2>参赛身份</h2>
-                    <p>{{ authState.user?.nickname || authState.user?.username || '未登录' }}</p>
-                  </div>
-                  <el-button type="primary" :icon="Trophy" @click="joinPublicContest">
-                    {{ isLoggedIn ? '加入/进入比赛' : '登录后参加' }}
-                  </el-button>
-                </template>
-                <template v-else>
-                  <div v-if="contestSession" class="signed-account">
-                    <h2>比赛账号</h2>
-                    <p>{{ contestSession.realName }}</p>
-                  </div>
-                  <el-form v-else class="account-form" @submit.prevent>
-                    <h2>比赛账号登录</h2>
-                    <el-input v-model="loginForm.username" placeholder="比赛账号" />
-                    <el-input v-model="loginForm.password" type="password" show-password placeholder="密码" />
-                    <el-button type="primary" :icon="Key" @click="loginContestAccount">登录</el-button>
-                  </el-form>
-                </template>
               </article>
             </div>
           </div>
@@ -505,6 +513,11 @@ onMounted(loadDetail)
   font-weight: 800;
 }
 
+.side-nav-item.locked {
+  cursor: not-allowed;
+  opacity: 0.54;
+}
+
 .contest-stage {
   min-width: 0;
   padding: 22px;
@@ -521,7 +534,7 @@ onMounted(loadDetail)
 .title-card,
 .info-card,
 .timeline-card,
-.identity-card,
+.entry-card,
 .table-card,
 .ranking-card {
   border: 1px solid #e5e7eb;
@@ -559,13 +572,13 @@ onMounted(loadDetail)
 
 .info-card,
 .timeline-card,
-.identity-card {
+.entry-card {
   padding: 20px;
 }
 
 .info-card h2,
 .timeline-card h2,
-.identity-card h2 {
+.entry-card h2 {
   margin: 0 0 16px;
   color: #111827;
   font-size: 18px;
@@ -653,12 +666,12 @@ onMounted(loadDetail)
 }
 
 .timeline-item p,
-.identity-card p {
+.entry-card p {
   margin: 6px 0 0;
   color: #64748b;
 }
 
-.identity-card {
+.entry-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -923,7 +936,7 @@ onMounted(loadDetail)
     padding: 22px;
   }
 
-  .identity-card {
+  .entry-card {
     align-items: stretch;
     flex-direction: column;
   }
