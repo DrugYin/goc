@@ -112,6 +112,19 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public void logout(RefreshTokenParam param) {
+        SysRefreshToken storedToken = refreshTokenMapper.selectOne(new LambdaQueryWrapper<SysRefreshToken>()
+                .eq(SysRefreshToken::getTokenHash, hashToken(param.refreshToken()))
+                .eq(SysRefreshToken::getRevoked, false)
+                .last("LIMIT 1"));
+        if (storedToken == null) {
+            return;
+        }
+        storedToken.setRevoked(true);
+        refreshTokenMapper.updateById(storedToken);
+    }
+
+    @Override
     public LoginUserVO me() {
         CurrentUser currentUser = SecurityUtils.currentUser();
         SysUser user = userMapper.selectById(currentUser.id());

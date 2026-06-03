@@ -7,6 +7,8 @@ import com.creative.backend.domain.SysUser;
 import com.creative.backend.mapper.SysProblemMapper;
 import com.creative.backend.mapper.SysRoleMapper;
 import com.creative.backend.mapper.SysUserMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +42,9 @@ class AuthFlowIntegrationTest {
 
     @Autowired
     private SysProblemMapper problemMapper;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Test
     void keepsProblemListPublicButRequiresAuthenticationForAdminApi() throws Exception {
@@ -88,6 +93,66 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.refreshToken", notNullValue()))
                 .andExpect(jsonPath("$.data.user.username").value("alice"))
                 .andExpect(jsonPath("$.data.user.roles[0]").value("USER"));
+    }
+
+    @Test
+    void refreshRotatesRefreshTokenAndReturnsLatestUserSession() throws Exception {
+        JsonNode loginSession = loginSession("admin", "ChangeMe123");
+        String oldRefreshToken = loginSession.get("refreshToken").asText();
+
+        String refreshResponse = mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(oldRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.accessToken", notNullValue()))
+                .andExpect(jsonPath("$.data.refreshToken", notNullValue()))
+                .andExpect(jsonPath("$.data.user.username").value("admin"))
+                .andExpect(jsonPath("$.data.user.roles[0]").value("SUPER_ADMIN"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String newRefreshToken = objectMapper.readTree(refreshResponse).get("data").get("refreshToken").asText();
+        org.junit.jupiter.api.Assertions.assertNotEquals(oldRefreshToken, newRefreshToken);
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(oldRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
+    }
+
+    @Test
+    void logoutRevokesRefreshToken() throws Exception {
+        JsonNode loginSession = loginSession("admin", "ChangeMe123");
+        String refreshToken = loginSession.get("refreshToken").asText();
+
+        mockMvc.perform(post("/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(refreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(refreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
     }
 
     @Test
@@ -274,6 +339,10 @@ class AuthFlowIntegrationTest {
     }
 
     private String login(String username, String password) throws Exception {
+        return loginSession(username, password).get("accessToken").asText();
+    }
+
+    private JsonNode loginSession(String username, String password) throws Exception {
         String loginResponse = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -286,6 +355,6 @@ class AuthFlowIntegrationTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        return loginResponse.replaceAll(".*\\\"accessToken\\\":\\\"([^\\\"]+)\\\".*", "$1");
+        return objectMapper.readTree(loginResponse).get("data");
     }
 }

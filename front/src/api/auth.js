@@ -4,5 +4,6 @@ export const authApis = {
   register: (data) => request.post('/auth/register', data),
   login: (data) => request.post('/auth/login', data),
   refresh: (refreshToken) => request.post('/auth/refresh', { refreshToken }),
+  logout: (refreshToken) => request.post('/auth/logout', { refreshToken }),
   me: () => request.get('/auth/me')
 }

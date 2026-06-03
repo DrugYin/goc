@@ -42,7 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/problem/score").authenticated()
                         .requestMatchers(HttpMethod.GET, "/problem/score/latest/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/problem", "/problem/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register", "/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout").permitAll()
                         .requestMatchers("/auth/**").authenticated()
                         .requestMatchers("/admin/**").hasAuthority("ADMIN_ACCESS")
                         .anyRequest().permitAll())
