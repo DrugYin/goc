@@ -35,5 +35,7 @@ public interface ContestService {
 
     SysContestSubmission submit(Long contestId, ContestSubmissionParam param, String contestToken);
 
+    SysContestSubmission latestSubmission(Long contestId, Long problemId, String contestToken);
+
     List<ContestRankingRowVO> ranking(Long contestId);
 }

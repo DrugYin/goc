@@ -10,4 +10,6 @@ export const problemApis = {
 
   saveProblemScore: (data) => request.post('/problem/score', data),
 
+  getLatestProblemScore: (id) => request.get(`/problem/score/latest/${id}`),
+
 }

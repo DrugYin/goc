@@ -55,6 +55,14 @@ public class ContestController {
         return ResponseResult.success(contestService.submit(id, param, contestToken));
     }
 
+    @GetMapping("/{id}/submissions/latest/{problemId}")
+    public ResponseResult<?> latestSubmission(
+            @PathVariable Long id,
+            @PathVariable Long problemId,
+            @RequestHeader(value = "X-GoC-Contest-Token", required = false) String contestToken) {
+        return ResponseResult.success(contestService.latestSubmission(id, problemId, contestToken));
+    }
+
     @GetMapping("/{id}/ranking")
     public ResponseResult<?> ranking(@PathVariable Long id) {
         return ResponseResult.success(contestService.ranking(id));

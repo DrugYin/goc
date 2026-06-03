@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -7,6 +7,7 @@ import { currentConfig } from '@/config'
 import { problemApis } from '@/api/problem'
 import { buildProblemListQuery, normalizeProblemListQuery } from '@/utils/problemListState'
 import { useScorePolling } from '@/composables/useScorePolling'
+import { isLoggedIn } from '@/utils/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,7 +18,7 @@ const problemTitle = computed(() => route.query.title || `题目 ${problemId.val
 const problemMeta = computed(() => route.query.customId ? `#${route.query.customId}` : '')
 const proxyUrl = computed(() => `${currentConfig.baseURL}/problem/proxy/view/${problemId.value}`)
 
-const { latestScore, saveState, startPolling, reloadPractice } = useScorePolling(frameRef, async (scoreResult) => {
+const { latestScore, saveState, setLatestScore, startPolling, reloadPractice } = useScorePolling(frameRef, async (scoreResult) => {
   await problemApis.saveProblemScore({
     problemId: problemId.value,
     score: scoreResult.score,
@@ -27,12 +28,24 @@ const { latestScore, saveState, startPolling, reloadPractice } = useScorePolling
   ElMessage.success('成绩已保存')
 })
 
+const loadLatestScore = async () => {
+  if (!isLoggedIn.value) return
+  try {
+    const res = await problemApis.getLatestProblemScore(problemId.value)
+    setLatestScore(res.data)
+  } catch {
+    // 未登录或暂无成绩时不打断练习页。
+  }
+}
+
 const returnToProblemList = () => {
   router.push({
     name: 'home',
     query: buildProblemListQuery(normalizeProblemListQuery(route.query))
   })
 }
+
+onMounted(loadLatestScore)
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -18,7 +18,7 @@ const problemTitle = computed(() => route.query.title || `题目 ${problemId.val
 const problemMeta = computed(() => route.query.customId ? `#${route.query.customId}` : '')
 const proxyUrl = computed(() => `${currentConfig.baseURL}/problem/proxy/view/${problemId.value}`)
 
-const { latestScore, saveState, startPolling, reloadPractice } = useScorePolling(frameRef, async (scoreResult) => {
+const { latestScore, saveState, setLatestScore, startPolling, reloadPractice } = useScorePolling(frameRef, async (scoreResult) => {
   await contestApis.submitContestScore(contestId.value, {
     problemId: problemId.value,
     score: scoreResult.score,
@@ -27,6 +27,21 @@ const { latestScore, saveState, startPolling, reloadPractice } = useScorePolling
   }, getContestToken(contestId.value))
   ElMessage.success('比赛成绩已保存')
 })
+
+const loadLatestScore = async () => {
+  try {
+    const res = await contestApis.getLatestContestSubmission(
+      contestId.value,
+      problemId.value,
+      getContestToken(contestId.value)
+    )
+    setLatestScore(res.data)
+  } catch {
+    // 没有参赛身份或暂无提交时保持默认等待状态。
+  }
+}
+
+onMounted(loadLatestScore)
 </script>
 
 <template>

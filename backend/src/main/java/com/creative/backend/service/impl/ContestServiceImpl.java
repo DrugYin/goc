@@ -254,6 +254,20 @@ public class ContestServiceImpl implements ContestService {
     }
 
     @Override
+    public SysContestSubmission latestSubmission(Long contestId, Long problemId, String contestToken) {
+        SysContest contest = requireContest(contestId);
+        BusinessException.throwIf(!contestProblemExists(contestId, problemId), "题目不属于当前比赛");
+        SysContestParticipant participant = resolveParticipant(contest, contestToken);
+        return contestSubmissionMapper.selectOne(new LambdaQueryWrapper<SysContestSubmission>()
+                .eq(SysContestSubmission::getContestId, contestId)
+                .eq(SysContestSubmission::getParticipantId, participant.getId())
+                .eq(SysContestSubmission::getProblemId, problemId)
+                .orderByDesc(SysContestSubmission::getSubmitTime)
+                .orderByDesc(SysContestSubmission::getId)
+                .last("LIMIT 1"));
+    }
+
+    @Override
     public List<ContestRankingRowVO> ranking(Long contestId) {
         SysContest contest = requireContest(contestId);
         List<SysContestProblem> links = contestProblemMapper.selectList(new LambdaQueryWrapper<SysContestProblem>()

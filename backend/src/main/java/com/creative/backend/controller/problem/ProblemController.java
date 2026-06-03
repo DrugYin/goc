@@ -73,4 +73,13 @@ public class ProblemController {
     public ResponseResult<?> saveScore(@Valid @RequestBody SaveProblemScoreParam param) {
         return ResponseResult.success(problemScoreService.saveScore(param, SecurityUtils.currentUser()));
     }
+
+    @GetMapping("/score/latest/{id}")
+    public ResponseResult<?> getLatestScore(
+            @PathVariable
+            @NotNull(message = "题目ID不能为空")
+            @Min(value = 1, message = "题目ID必须大于0") Long id
+    ) {
+        return ResponseResult.success(problemScoreService.getLatestScore(id, SecurityUtils.currentUser()));
+    }
 }

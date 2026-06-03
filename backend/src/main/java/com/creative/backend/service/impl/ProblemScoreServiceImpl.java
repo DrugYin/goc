@@ -1,5 +1,6 @@
 package com.creative.backend.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.creative.backend.controller.problem.param.SaveProblemScoreParam;
 import com.creative.backend.domain.SysProblemScore;
 import com.creative.backend.mapper.SysProblemScoreMapper;
@@ -26,5 +27,15 @@ public class ProblemScoreServiceImpl implements ProblemScoreService {
         score.setGmtCreate(LocalDateTime.now());
         scoreMapper.insert(score);
         return score;
+    }
+
+    @Override
+    public SysProblemScore getLatestScore(Long problemId, CurrentUser user) {
+        return scoreMapper.selectOne(new LambdaQueryWrapper<SysProblemScore>()
+                .eq(SysProblemScore::getProblemId, problemId)
+                .eq(SysProblemScore::getUserId, user.id())
+                .orderByDesc(SysProblemScore::getGmtCreate)
+                .orderByDesc(SysProblemScore::getId)
+                .last("LIMIT 1"));
     }
 }

@@ -37,6 +37,13 @@ export function useScorePolling(frameRef, saveCallback) {
     }
   }
 
+  const setLatestScore = (scoreResult) => {
+    if (!scoreResult) return
+    latestScore.value = scoreResult
+    savedSignature.value = `${scoreResult.score}:${scoreResult.detail}:${scoreResult.rawText}`
+    saveState.value = '上次提交'
+  }
+
   const pollScore = () => {
     try {
       const scoreResult = readScoreFromFrame()
@@ -69,6 +76,7 @@ export function useScorePolling(frameRef, saveCallback) {
   return {
     latestScore,
     saveState,
+    setLatestScore,
     startPolling,
     reloadPractice
   }
