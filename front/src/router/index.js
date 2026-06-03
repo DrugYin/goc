@@ -24,12 +24,14 @@ const routes = [
   {
     path: '/contests/:id',
     name: 'ContestDetail',
-    component: () => import('@/views/contest/ContestDetail.vue')
+    component: () => import('@/views/contest/ContestDetail.vue'),
+    meta: { requiresAuth: true }
   },
   {
     path: '/contests/:contestId/practice/:problemId',
     name: 'ContestPractice',
-    component: () => import('@/views/contest/ContestPractice.vue')
+    component: () => import('@/views/contest/ContestPractice.vue'),
+    meta: { requiresAuth: true }
   },
   {
     path: '/login',

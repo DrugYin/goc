@@ -5,7 +5,8 @@ import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { currentConfig } from '@/config'
 import { contestApis } from '@/api/contest'
-import { getContestToken } from '@/utils/contestAuth'
+import { authState } from '@/utils/auth'
+import { getContestJoined, getContestToken } from '@/utils/contestAuth'
 import { useScorePolling } from '@/composables/useScorePolling'
 
 const route = useRoute()
@@ -41,7 +42,20 @@ const loadLatestScore = async () => {
   }
 }
 
-onMounted(loadLatestScore)
+const ensureContestEntry = () => {
+  if (getContestToken(contestId.value) || getContestJoined(contestId.value, authState.user?.id)) {
+    return true
+  }
+  ElMessage.warning('请先加入比赛')
+  router.replace({ name: 'ContestDetail', params: { id: contestId.value } })
+  return false
+}
+
+onMounted(() => {
+  if (ensureContestEntry()) {
+    loadLatestScore()
+  }
+})
 </script>
 
 <template>
