@@ -63,6 +63,11 @@ public class ContestController {
         return ResponseResult.success(contestService.latestSubmission(id, problemId, contestToken));
     }
 
+    @GetMapping("/{id}/submissions")
+    public ResponseResult<?> listSubmissions(@PathVariable Long id) {
+        return ResponseResult.success(contestService.listSubmissions(id));
+    }
+
     @GetMapping("/{id}/ranking")
     public ResponseResult<?> ranking(@PathVariable Long id) {
         return ResponseResult.success(contestService.ranking(id));

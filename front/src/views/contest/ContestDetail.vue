@@ -27,6 +27,7 @@ const contestId = computed(() => Number(route.params.id))
 const contest = ref(null)
 const problems = ref([])
 const ranking = ref([])
+const submissions = ref([])
 const loading = ref(false)
 const activeView = ref('home')
 const loginForm = reactive({ username: '', password: '' })
@@ -74,7 +75,7 @@ const problemStats = computed(() => {
   return problems.value.map((problem) => {
     const scores = ranking.value
       .map((row) => findProblemScore(row, problem.id))
-      .filter((score) => score && score.score > 0)
+      .filter((score) => isAcceptedScore(score?.score))
     const solved = scores.length
     const best = findFirstSolved(problem.id)
     const rate = participantCount.value ? ((solved / participantCount.value) * 100).toFixed(2) : '0.00'
@@ -89,22 +90,14 @@ const problemStats = computed(() => {
 })
 
 const submissionRows = computed(() => {
-  const rows = []
-  ranking.value.forEach((participant) => {
-    participant.problemScores?.forEach((score) => {
-      if (!score?.submitTime) return
-      const problem = problems.value.find((item) => item.id === score.problemId)
-      rows.push({
-        id: `${participant.participantId}-${score.problemId}`,
-        participantName: participant.participantName,
-        problemTitle: problem ? `${problem.customId}. ${problem.title}` : `题目 ${score.problemId}`,
-        submitTime: score.submitTime,
-        score: score.score ?? 0,
-        status: (score.score ?? 0) > 0 ? '已计分' : '未得分'
-      })
-    })
-  })
-  return rows.sort((a, b) => new Date(b.submitTime).getTime() - new Date(a.submitTime).getTime())
+  return submissions.value.map((submission) => ({
+    id: submission.id,
+    participantName: submission.participantName,
+    problemTitle: formatSubmissionProblemTitle(submission),
+    submitTime: submission.submitTime,
+    score: submission.score ?? 0,
+    status: isAcceptedScore(submission.score) ? '答案正确' : (submission.detail || '未通过')
+  }))
 })
 
 const loadDetail = async () => {
@@ -118,6 +111,12 @@ const loadDetail = async () => {
     contest.value = contestRes.data
     problems.value = problemRes.data || []
     ranking.value = rankingRes.data || []
+    try {
+      const submissionRes = await contestApis.getContestSubmissions(contestId.value, contestToken.value)
+      submissions.value = submissionRes.data || []
+    } catch {
+      submissions.value = []
+    }
   } finally {
     loading.value = false
   }
@@ -162,6 +161,17 @@ const findProblemScore = (row, problemId) => {
   return row.problemScores?.find((item) => item.problemId === problemId)
 }
 
+const isAcceptedScore = (score) => Number(score || 0) >= 100
+
+const hasSubmissionScore = (score) => Boolean(score?.submitTime)
+
+const formatSubmissionProblemTitle = (submission) => {
+  if (submission.problemCustomId) {
+    return `${submission.problemCustomId}.${submission.problemTitle || '未知题目'}`
+  }
+  return submission.problemTitle || '未知题目'
+}
+
 const findFirstSolved = (problemId) => {
   return ranking.value
     .map((row) => ({
@@ -169,7 +179,7 @@ const findFirstSolved = (problemId) => {
       className: row.className,
       score: findProblemScore(row, problemId)
     }))
-    .filter((item) => item.score?.score > 0 && item.score?.submitTime)
+    .filter((item) => isAcceptedScore(item.score?.score) && item.score?.submitTime)
     .sort((a, b) => new Date(a.score.submitTime).getTime() - new Date(b.score.submitTime).getTime())[0]
 }
 
@@ -350,7 +360,7 @@ onMounted(loadDetail)
                   <td>{{ row.problemTitle }}</td>
                   <td>{{ formatDateTime(row.submitTime) }}</td>
                   <td>
-                    <span class="judge-status" :class="{ accepted: row.score > 0 }">{{ row.status }}</span>
+                    <span class="judge-status" :class="{ accepted: isAcceptedScore(row.score) }">{{ row.status }}</span>
                   </td>
                   <td>{{ row.score }}</td>
                 </tr>
@@ -391,16 +401,19 @@ onMounted(loadDetail)
                         </div>
                       </div>
                     </td>
-                    <td>{{ row.problemScores?.filter(score => score.score > 0).length || 0 }}</td>
+                    <td>{{ row.problemScores?.filter(score => isAcceptedScore(score.score)).length || 0 }}</td>
                     <td>{{ row.totalScore }}/{{ totalScore }}</td>
                     <td>{{ formatFinishTime(row.finishTime) }}</td>
                     <td
                       v-for="problem in problems"
                       :key="problem.id"
                       class="score-cell"
-                      :class="{ accepted: findProblemScore(row, problem.id)?.score > 0 }"
+                      :class="{
+                        accepted: isAcceptedScore(findProblemScore(row, problem.id)?.score),
+                        attempted: hasSubmissionScore(findProblemScore(row, problem.id)) && !isAcceptedScore(findProblemScore(row, problem.id)?.score)
+                      }"
                     >
-                      <template v-if="findProblemScore(row, problem.id)?.score > 0">
+                      <template v-if="hasSubmissionScore(findProblemScore(row, problem.id))">
                         <strong>{{ findProblemScore(row, problem.id).score }}</strong>
                         <span>{{ formatDateTime(findProblemScore(row, problem.id).submitTime).slice(11) }}</span>
                       </template>
@@ -861,6 +874,10 @@ onMounted(loadDetail)
 
 .score-cell.accepted {
   background: #55e25a;
+}
+
+.score-cell.attempted {
+  background: #ef6b6d;
 }
 
 .score-cell strong,

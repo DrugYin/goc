@@ -8,6 +8,7 @@ import com.creative.backend.controller.contest.vo.ContestAccountVO;
 import com.creative.backend.controller.contest.vo.ContestLoginVO;
 import com.creative.backend.controller.contest.vo.ContestProblemVO;
 import com.creative.backend.controller.contest.vo.ContestRankingRowVO;
+import com.creative.backend.controller.contest.vo.ContestSubmissionVO;
 import com.creative.backend.controller.contest.vo.ContestVO;
 import com.creative.backend.domain.SysContestSubmission;
 import java.util.List;
@@ -36,6 +37,8 @@ public interface ContestService {
     SysContestSubmission submit(Long contestId, ContestSubmissionParam param, String contestToken);
 
     SysContestSubmission latestSubmission(Long contestId, Long problemId, String contestToken);
+
+    List<ContestSubmissionVO> listSubmissions(Long contestId);
 
     List<ContestRankingRowVO> ranking(Long contestId);
 }
