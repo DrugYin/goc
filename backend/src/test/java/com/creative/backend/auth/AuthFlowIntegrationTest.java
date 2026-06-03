@@ -96,6 +96,43 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void currentUserCanUpdateProfileAndReadLatestEmail() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "profile_user",
+                                  "password": "Profile12345",
+                                  "nickname": "旧昵称",
+                                  "email": "old@example.com"
+                                }
+                                """))
+                .andExpect(status().isOk());
+        String accessToken = login("profile_user", "Profile12345");
+
+        mockMvc.perform(put("/auth/profile")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nickname": "新昵称",
+                                  "email": "new@example.com"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value("profile_user"))
+                .andExpect(jsonPath("$.data.nickname").value("新昵称"))
+                .andExpect(jsonPath("$.data.email").value("new@example.com"));
+
+        mockMvc.perform(get("/auth/me")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value("profile_user"))
+                .andExpect(jsonPath("$.data.nickname").value("新昵称"))
+                .andExpect(jsonPath("$.data.email").value("new@example.com"));
+    }
+
+    @Test
     void refreshRotatesRefreshTokenAndReturnsLatestUserSession() throws Exception {
         JsonNode loginSession = loginSession("admin", "ChangeMe123");
         String oldRefreshToken = loginSession.get("refreshToken").asText();

@@ -3,6 +3,7 @@ package com.creative.backend.controller.auth;
 import com.creative.backend.controller.auth.param.LoginParam;
 import com.creative.backend.controller.auth.param.RefreshTokenParam;
 import com.creative.backend.controller.auth.param.RegisterParam;
+import com.creative.backend.controller.auth.param.UpdateProfileParam;
 import com.creative.backend.controller.auth.vo.AuthTokenVO;
 import com.creative.backend.controller.auth.vo.LoginUserVO;
 import com.creative.backend.pojo.ResponseResult;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,5 +49,10 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseResult<LoginUserVO> me() {
         return ResponseResult.success(authService.me());
+    }
+
+    @PutMapping("/profile")
+    public ResponseResult<LoginUserVO> updateProfile(@Valid @RequestBody UpdateProfileParam param) {
+        return ResponseResult.success(authService.updateProfile(param));
     }
 }

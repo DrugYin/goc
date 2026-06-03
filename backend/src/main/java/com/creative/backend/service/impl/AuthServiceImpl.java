@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.creative.backend.controller.auth.param.LoginParam;
 import com.creative.backend.controller.auth.param.RefreshTokenParam;
 import com.creative.backend.controller.auth.param.RegisterParam;
+import com.creative.backend.controller.auth.param.UpdateProfileParam;
 import com.creative.backend.controller.auth.vo.AuthTokenVO;
 import com.creative.backend.controller.auth.vo.LoginUserVO;
 import com.creative.backend.domain.AuditAction;
@@ -132,6 +133,21 @@ public class AuthServiceImpl implements AuthService {
         return toLoginUserVO(user, currentUser.roles());
     }
 
+    @Override
+    @Transactional
+    public LoginUserVO updateProfile(UpdateProfileParam param) {
+        CurrentUser currentUser = SecurityUtils.currentUser();
+        SysUser user = userMapper.selectById(currentUser.id());
+        BusinessException.throwIfNull(user, GlobalErrorCodeEnum.USER_NOT_FOUND);
+
+        String nickname = normalize(param.nickname());
+        user.setNickname(StringUtils.hasText(nickname) ? nickname : user.getUsername());
+        user.setEmail(StringUtils.hasText(param.email()) ? param.email().trim() : null);
+        userMapper.updateById(user);
+
+        return toLoginUserVO(user, currentUser.roles());
+    }
+
     private AuthTokenVO issueTokens(SysUser user) {
         List<String> roles = userRoleService.getEnabledRoleCodesByUserId(user.getId());
         String accessToken = jwtService.createAccessToken(user.getId(), user.getUsername(), roles);
@@ -154,6 +170,7 @@ public class AuthServiceImpl implements AuthService {
                 user.getId(),
                 user.getUsername(),
                 user.getNickname(),
+                user.getEmail(),
                 roles,
                 Boolean.TRUE.equals(user.getForcePasswordChange())
         );

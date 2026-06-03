@@ -5,5 +5,6 @@ export const authApis = {
   login: (data) => request.post('/auth/login', data),
   refresh: (refreshToken) => request.post('/auth/refresh', { refreshToken }),
   logout: (refreshToken) => request.post('/auth/logout', { refreshToken }),
-  me: () => request.get('/auth/me')
+  me: () => request.get('/auth/me'),
+  updateProfile: (data) => request.put('/auth/profile', data)
 }

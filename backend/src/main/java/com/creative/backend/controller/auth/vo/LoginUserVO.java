@@ -6,6 +6,7 @@ public record LoginUserVO(
         Long id,
         String username,
         String nickname,
+        String email,
         List<String> roles,
         boolean forcePasswordChange
 ) {
