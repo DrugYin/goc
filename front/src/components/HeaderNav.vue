@@ -1,6 +1,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
+import { Setting, SwitchButton } from '@element-plus/icons-vue'
 import { authApis } from '@/api/auth'
 import { logoutWithServer } from '@/utils/authFlow'
 import { authState, clearAuthSession, getRefreshToken, hasAdminRole, isLoggedIn } from '@/utils/auth'
@@ -17,6 +18,10 @@ const logout = async () => {
   })
 }
 
+const goAccountSettings = () => {
+  router.push({ name: 'ProfileAccount' })
+}
+
 </script>
 
 <template>
@@ -31,7 +36,8 @@ const logout = async () => {
         <span class="user-name">{{ user?.nickname || user?.username }}</span>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item @click="logout">退出登录</el-dropdown-item>
+            <el-dropdown-item :icon="Setting" @click="goAccountSettings">账号设置</el-dropdown-item>
+            <el-dropdown-item :icon="SwitchButton" @click="logout">退出登录</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
