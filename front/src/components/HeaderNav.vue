@@ -21,9 +21,6 @@ const logout = async () => {
 
 <template>
   <div class="main">
-    <div class="logo" @click="router.push({name: 'home'})">
-      <span>题目列表</span>
-    </div>
     <div class="actions">
       <el-button text @click="router.push({ name: 'home' })">题库</el-button>
       <el-button text @click="router.push({ name: 'ContestList' })">比赛</el-button>
@@ -46,17 +43,11 @@ const logout = async () => {
  .main {
    display: flex;
    align-items: center;
-   justify-content: space-between;
+   justify-content: flex-end;
    padding: 0 16px;
    height: 50px;
    background-color: #fff;
    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1);
- }
- .logo {
-   display: flex;
-   align-items: center;
-   cursor: pointer;
-   font-weight: 700;
  }
  .actions {
    display: flex;
