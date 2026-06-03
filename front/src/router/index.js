@@ -44,6 +44,18 @@ const routes = [
     component: () => import('@/views/auth/RegisterPage.vue')
   },
   {
+    path: '/profile/info',
+    name: 'ProfileInfo',
+    component: () => import('@/views/profile/ProfileSettings.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/profile/account',
+    name: 'ProfileAccount',
+    component: () => import('@/views/profile/ProfileSettings.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/403',
     name: 'forbidden',
     component: () => import('@/views/error/ForbiddenPage.vue')
