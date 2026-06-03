@@ -10,6 +10,7 @@ import com.creative.backend.controller.contest.vo.ContestLoginVO;
 import com.creative.backend.controller.contest.vo.ContestProblemScoreVO;
 import com.creative.backend.controller.contest.vo.ContestProblemVO;
 import com.creative.backend.controller.contest.vo.ContestRankingRowVO;
+import com.creative.backend.controller.contest.vo.ContestSubmissionVO;
 import com.creative.backend.controller.contest.vo.ContestVO;
 import com.creative.backend.domain.SysContest;
 import com.creative.backend.domain.SysContestAccount;
@@ -63,6 +64,7 @@ public class ContestServiceImpl implements ContestService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final int FULL_SCORE = 100;
 
     private final SysContestMapper contestMapper;
     private final SysContestProblemMapper contestProblemMapper;
@@ -268,6 +270,52 @@ public class ContestServiceImpl implements ContestService {
     }
 
     @Override
+    public List<ContestSubmissionVO> listSubmissions(Long contestId) {
+        requireContest(contestId);
+        List<SysContestSubmission> submissions = contestSubmissionMapper.selectList(
+                new LambdaQueryWrapper<SysContestSubmission>()
+                        .eq(SysContestSubmission::getContestId, contestId)
+                        .orderByDesc(SysContestSubmission::getSubmitTime)
+                        .orderByDesc(SysContestSubmission::getId));
+        if (submissions.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> participantIds = new HashSet<>();
+        Set<Long> problemIds = new HashSet<>();
+        for (SysContestSubmission submission : submissions) {
+            participantIds.add(submission.getParticipantId());
+            problemIds.add(submission.getProblemId());
+        }
+
+        Map<Long, SysContestParticipant> participantById = new HashMap<>();
+        for (SysContestParticipant participant : contestParticipantMapper.selectBatchIds(participantIds)) {
+            participantById.put(participant.getId(), participant);
+        }
+        Map<Long, SysProblem> problemById = new HashMap<>();
+        for (SysProblem problem : problemMapper.selectBatchIds(problemIds)) {
+            problemById.put(problem.getId(), problem);
+        }
+
+        return submissions.stream()
+                .map(submission -> {
+                    SysContestParticipant participant = participantById.get(submission.getParticipantId());
+                    SysProblem problem = problemById.get(submission.getProblemId());
+                    return new ContestSubmissionVO(
+                            submission.getId(),
+                            submission.getParticipantId(),
+                            participant == null ? "未知参赛者" : participant.getParticipantName(),
+                            submission.getProblemId(),
+                            problem == null ? "" : problem.getCustomId(),
+                            problem == null ? "未知题目" : problem.getTitle(),
+                            submission.getScore(),
+                            submission.getDetail(),
+                            submission.getSubmitTime());
+                })
+                .toList();
+    }
+
+    @Override
     public List<ContestRankingRowVO> ranking(Long contestId) {
         SysContest contest = requireContest(contestId);
         List<SysContestProblem> links = contestProblemMapper.selectList(new LambdaQueryWrapper<SysContestProblem>()
@@ -289,12 +337,13 @@ public class ContestServiceImpl implements ContestService {
             Map<Long, BestScore> bestByProblem = bestByParticipant.computeIfAbsent(
                     submission.getParticipantId(), key -> new HashMap<>());
             BestScore current = bestByProblem.get(submission.getProblemId());
+            int submissionScore = scoreOf(submission);
             if (current == null
-                    || submission.getScore() > current.score()
-                    || (submission.getScore().equals(current.score())
+                    || submissionScore > current.score()
+                    || (submissionScore == current.score()
                     && submission.getSubmitTime().isBefore(current.submitTime()))) {
                 bestByProblem.put(submission.getProblemId(),
-                        new BestScore(submission.getScore(), submission.getSubmitTime()));
+                        new BestScore(submissionScore, submission.getSubmitTime()));
             }
         }
 
@@ -420,7 +469,7 @@ public class ContestServiceImpl implements ContestService {
                 problemScores.add(new ContestProblemScoreVO(problemId, 0, null));
             } else {
                 total += best.score();
-                if (best.score() > 0 && (finishTime == null || best.submitTime().isAfter(finishTime))) {
+                if (best.score() >= FULL_SCORE && (finishTime == null || best.submitTime().isAfter(finishTime))) {
                     finishTime = best.submitTime();
                 }
                 problemScores.add(new ContestProblemScoreVO(problemId, best.score(), best.submitTime()));
@@ -441,6 +490,10 @@ public class ContestServiceImpl implements ContestService {
                 .comparing(ContestRankingRowVO::totalScore, Comparator.reverseOrder())
                 .thenComparing(row -> row.finishTime() == null ? LocalDateTime.MAX : row.finishTime())
                 .thenComparing(ContestRankingRowVO::participantId);
+    }
+
+    private int scoreOf(SysContestSubmission submission) {
+        return submission.getScore() == null ? 0 : submission.getScore();
     }
 
     private List<AccountRow> parseAccountRows(MultipartFile file) {

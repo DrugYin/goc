@@ -12,6 +12,9 @@ export const contestApis = {
   getLatestContestSubmission: (id, problemId, contestToken) => request.get(`/contests/${id}/submissions/latest/${problemId}`, {
     headers: contestToken ? { 'X-GoC-Contest-Token': contestToken } : {}
   }),
+  getContestSubmissions: (id, contestToken) => request.get(`/contests/${id}/submissions`, {
+    headers: contestToken ? { 'X-GoC-Contest-Token': contestToken } : {}
+  }),
   getRanking: (id, contestToken) => request.get(`/contests/${id}/ranking`, {
     headers: contestToken ? { 'X-GoC-Contest-Token': contestToken } : {}
   })
