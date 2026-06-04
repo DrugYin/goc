@@ -10,6 +10,11 @@ pnpm install
 pnpm run serve
 ```
 
+### Starts on a custom port
+```
+pnpm run serve -- --port 8083
+```
+
 ### Compiles and minifies for production
 ```
 pnpm run build
