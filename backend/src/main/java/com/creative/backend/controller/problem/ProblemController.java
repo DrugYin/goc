@@ -9,6 +9,7 @@ import com.creative.backend.service.SysProblemService;
 import com.creative.backend.service.impl.ProblemProxyService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,6 +52,15 @@ public class ProblemController {
     @GetMapping("/random")
     public ResponseResult<?> getRandomProblem() {
         return ResponseResult.success(problemService.getRandomProblem());
+    }
+
+    @GetMapping("/ranking")
+    public ResponseResult<?> getRanking(
+            @RequestParam(defaultValue = "50")
+            @Min(value = 1, message = "排行榜数量必须大于0")
+            @Max(value = 100, message = "排行榜数量不能超过100") Integer limit
+    ) {
+        return ResponseResult.success(problemScoreService.listRanking(limit));
     }
 
     @GetMapping("/proxy/view/{id}")

@@ -12,11 +12,13 @@ import {
 import { contestApis } from '@/api/contest'
 import { problemApis } from '@/api/problem'
 import { buildContestCards } from '@/utils/homeDashboard'
+import { buildRankingRows } from '@/utils/rankingBoard'
 
 const router = useRouter()
 const loading = ref(false)
 const contests = ref([])
 const problems = ref([])
+const rankingRows = ref([])
 
 const fallbackContests = [
   {
@@ -60,21 +62,12 @@ const activityCells = Array.from({ length: 112 }, (_, index) => ({
   strong: index === 111
 }))
 
-const rankingRows = [
-  { rank: 1, name: '虚位以待', finishTime: '-' },
-  { rank: 2, name: '虚位以待', finishTime: '-' },
-  { rank: 3, name: '虚位以待', finishTime: '-' },
-  { rank: 4, name: '虚位以待', finishTime: '-' },
-  { rank: 5, name: '虚位以待', finishTime: '-' },
-  { rank: 6, name: '虚位以待', finishTime: '-' },
-  { rank: 7, name: '虚位以待', finishTime: '-' },
-  { rank: 8, name: '虚位以待', finishTime: '-' }
-]
-
 const contestCards = computed(() => {
   const source = contests.value.length > 0 ? contests.value : fallbackContests
   return buildContestCards(source).slice(0, 3)
 })
+
+const rankingPreviewRows = computed(() => buildRankingRows(rankingRows.value).slice(0, 8))
 
 const dailyProblem = computed(() => {
   const problem = problems.value[0]
@@ -99,14 +92,15 @@ const stats = computed(() => [
 const loadDashboard = async () => {
   loading.value = true
   try {
-    const [contestRes, problemRes] = await Promise.allSettled([
+    const [contestRes, problemRes, rankingRes] = await Promise.allSettled([
       contestApis.getContests(),
       problemApis.getProblemList({
         page: 1,
         pageSize: 8,
         difficulties: [1, 2, 3, 4, 5],
         searchStr: ''
-      })
+      }),
+      problemApis.getRanking({ limit: 8 })
     ])
 
     if (contestRes.status === 'fulfilled') {
@@ -114,6 +108,9 @@ const loadDashboard = async () => {
     }
     if (problemRes.status === 'fulfilled') {
       problems.value = problemRes.value.data?.data || []
+    }
+    if (rankingRes.status === 'fulfilled') {
+      rankingRows.value = rankingRes.value.data || []
     }
   } finally {
     loading.value = false
@@ -250,17 +247,19 @@ onMounted(loadDashboard)
         </section>
 
         <section class="ranking-panel">
-          <h2><el-icon><Histogram /></el-icon>每日一题排行榜</h2>
+          <h2><el-icon><Histogram /></el-icon>完成题数排行榜</h2>
           <div class="ranking-head">
             <span>排名</span>
             <span>用户</span>
-            <span>通过时间</span>
+            <span>完成题数</span>
           </div>
-          <div v-for="row in rankingRows" :key="row.rank" class="ranking-row">
+          <div v-for="row in rankingPreviewRows" :key="row.rank" class="ranking-row">
             <strong :class="`rank-${row.rank}`">{{ row.rank }}</strong>
-            <span>{{ row.name }}</span>
-            <span>{{ row.finishTime }}</span>
+            <span>{{ row.displayName }}</span>
+            <span>{{ row.completedCount }} 题</span>
           </div>
+          <el-empty v-if="rankingPreviewRows.length === 0" description="暂无完成记录" />
+          <el-button class="ranking-more" text @click="router.push({ name: 'RankingPage' })">查看完整榜单 &gt;&gt;</el-button>
         </section>
       </aside>
     </div>
@@ -616,7 +615,7 @@ onMounted(loadDashboard)
 .ranking-head,
 .ranking-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 90px;
+  grid-template-columns: 64px minmax(0, 1fr) 82px;
   align-items: center;
   gap: 10px;
   min-height: 38px;
@@ -629,6 +628,12 @@ onMounted(loadDashboard)
 .ranking-row {
   color: #4b5563;
   font-size: 16px;
+}
+
+.ranking-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ranking-row strong {
@@ -658,6 +663,11 @@ onMounted(loadDashboard)
 
 .ranking-row .rank-3 {
   background: #d6a06d;
+}
+
+.ranking-more {
+  width: 100%;
+  margin-top: 10px;
 }
 
 @media (max-width: 1080px) {
