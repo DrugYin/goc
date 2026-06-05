@@ -154,7 +154,7 @@ onMounted(loadDashboard)
       <section class="hero-panel">
         <div class="hero-copy">
           <p>GoC Online Judge</p>
-          <h1>把训练、竞赛和题库放在同一个首页</h1>
+          <h1>开始练习</h1>
           <div class="hero-actions">
             <el-button type="primary" :icon="Search" round @click="router.push({ name: 'ProblemList' })">
               进入题库
