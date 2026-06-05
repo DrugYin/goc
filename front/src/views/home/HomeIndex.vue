@@ -1,215 +1,704 @@
 <script setup>
-import {reactive, ref, onMounted} from 'vue'
-import { Search } from '@element-plus/icons-vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  Calendar,
+  Histogram,
+  Monitor,
+  Refresh,
+  Search,
+  Trophy
+} from '@element-plus/icons-vue'
+import { contestApis } from '@/api/contest'
 import { problemApis } from '@/api/problem'
-import { buildProblemListQuery, normalizeProblemListQuery } from '@/utils/problemListState'
+import { buildContestCards } from '@/utils/homeDashboard'
 
-const route = useRoute()
 const router = useRouter()
-const initialState = normalizeProblemListQuery(route.query)
+const loading = ref(false)
+const contests = ref([])
+const problems = ref([])
 
-const formRef = reactive({
-  page: initialState.page,
-  pageSize: initialState.pageSize,
-  total: 0,
-  difficulties: initialState.difficulties,
-  searchStr: initialState.searchStr
+const fallbackContests = [
+  {
+    id: 'demo-1',
+    title: '2026-04-21 春季多校联合组队训练赛第十场',
+    type: 'PUBLIC',
+    startTime: '2026-04-21T12:30:00',
+    endTime: '2026-04-21T17:30:00',
+    description: '外榜训练赛'
+  },
+  {
+    id: 'demo-2',
+    title: '2026-04-19 春季多校联合组队训练赛第九场',
+    type: 'ACCOUNT',
+    startTime: '2026-04-19T12:30:00',
+    endTime: '2026-04-19T17:30:00',
+    description: '组队训练'
+  },
+  {
+    id: 'demo-3',
+    title: '2026-04-14 春季多校联合组队训练赛第八场',
+    type: 'ACCOUNT',
+    startTime: '2026-04-14T12:30:00',
+    endTime: '2026-04-14T17:30:00',
+    description: '专题训练'
+  }
+]
+
+const weekDays = [
+  { label: '周五', day: '今天', active: true },
+  { label: '周六', day: '6' },
+  { label: '周日', day: '7' },
+  { label: '周一', day: '8' },
+  { label: '周二', day: '9' },
+  { label: '周三', day: '10' },
+  { label: '周四', day: '11' }
+]
+
+const activityCells = Array.from({ length: 112 }, (_, index) => ({
+  active: index % 23 === 0 || index > 105,
+  strong: index === 111
+}))
+
+const rankingRows = [
+  { rank: 1, name: '虚位以待', finishTime: '-' },
+  { rank: 2, name: '虚位以待', finishTime: '-' },
+  { rank: 3, name: '虚位以待', finishTime: '-' },
+  { rank: 4, name: '虚位以待', finishTime: '-' },
+  { rank: 5, name: '虚位以待', finishTime: '-' },
+  { rank: 6, name: '虚位以待', finishTime: '-' },
+  { rank: 7, name: '虚位以待', finishTime: '-' },
+  { rank: 8, name: '虚位以待', finishTime: '-' }
+]
+
+const contestCards = computed(() => {
+  const source = contests.value.length > 0 ? contests.value : fallbackContests
+  return buildContestCards(source).slice(0, 3)
 })
 
-const problemList = ref([])
+const dailyProblem = computed(() => {
+  const problem = problems.value[0]
+  if (problem) {
+    return {
+      id: problem.id,
+      title: `${problem.customId || 'GoC'}.${problem.title || '每日练习'}`
+    }
+  }
+  return {
+    id: null,
+    title: 'GoC2356. 面试'
+  }
+})
 
-const syncListQuery = () => {
-  router.replace({
-    name: 'home',
-    query: buildProblemListQuery(formRef)
-  })
-}
+const stats = computed(() => [
+  { label: '连续提交', value: '0', unit: '天' },
+  { label: '本月通过', value: String(problems.value.filter((item) => item.status === 1).length), unit: '次' },
+  { label: '本月提交', value: String(problems.value.length), unit: '次' }
+])
 
-const getList = async () => {
+const loadDashboard = async () => {
+  loading.value = true
   try {
-    syncListQuery()
-    const res = await problemApis.getProblemList(formRef)
-    
-    // 根据后端实际返回的数据结构调整
-    problemList.value = res.data.data || []
-    formRef.total = res.data.total || 0
-  } catch (error) {
-    console.error('获取题目列表失败:', error)
+    const [contestRes, problemRes] = await Promise.allSettled([
+      contestApis.getContests(),
+      problemApis.getProblemList({
+        page: 1,
+        pageSize: 8,
+        difficulties: [1, 2, 3, 4, 5],
+        searchStr: ''
+      })
+    ])
+
+    if (contestRes.status === 'fulfilled') {
+      contests.value = contestRes.value.data || []
+    }
+    if (problemRes.status === 'fulfilled') {
+      problems.value = problemRes.value.data?.data || []
+    }
+  } finally {
+    loading.value = false
   }
 }
 
-const handleSizeChange = (newSize) => {
-  formRef.pageSize = newSize
-  formRef.page = 1
-  getList()
+const openContest = (contest) => {
+  if (typeof contest.id === 'number') {
+    router.push({ name: 'ContestDetail', params: { id: contest.id } })
+    return
+  }
+  router.push({ name: 'ContestList' })
 }
 
-const handleSearch = () => {
-  formRef.page = 1
-  getList()
-}
-
-// 处理题目点击事件
-const handleProblemClick = (problem) => {
-  router.push({
-    name: 'ProblemPractice',
-    params: { id: problem.id },
-    query: {
-      ...buildProblemListQuery(formRef),
-      title: problem.title,
-      customId: problem.customId
-    }
-  })
-}
-
-const getRandomProblem = () => {
-  problemApis.getRandomProblem().then(res => {
+const openDailyProblem = () => {
+  if (dailyProblem.value.id) {
     router.push({
       name: 'ProblemPractice',
-      params: { id: res.data.id },
-      query: buildProblemListQuery(formRef)
+      params: { id: dailyProblem.value.id },
+      query: { title: dailyProblem.value.title }
     })
-  })
+    return
+  }
+  router.push({ name: 'ProblemList' })
 }
 
-// 页面加载时自动获取数据
-onMounted(() => {
-  getList()
-})
+const openRandomProblem = async () => {
+  const res = await problemApis.getRandomProblem()
+  router.push({ name: 'ProblemPractice', params: { id: res.data.id } })
+}
 
+onMounted(loadDashboard)
 </script>
 
 <template>
-  <div class="main">
-    <div class="header">
-      <h2>
-        题目列表
-      </h2>
+  <main v-loading="loading" class="home-page">
+    <div class="home-shell">
+      <section class="hero-panel">
+        <div class="hero-copy">
+          <p>GoC Online Judge</p>
+          <h1>把训练、竞赛和题库放在同一个首页</h1>
+          <div class="hero-actions">
+            <el-button type="primary" :icon="Search" round @click="router.push({ name: 'ProblemList' })">
+              进入题库
+            </el-button>
+            <el-button :icon="Refresh" round @click="openRandomProblem">随机练习</el-button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <img src="@/assets/logo.png" alt="" />
+          <div class="visual-title">CREATIVE</div>
+          <div class="visual-grid">
+            <span v-for="item in 36" :key="item"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="main-column">
+        <div class="section-head">
+          <div>
+            <h2><el-icon><Trophy /></el-icon>近期竞赛</h2>
+            <p>快来参加竞赛，提升实力吧～</p>
+          </div>
+          <el-button text @click="router.push({ name: 'ContestList' })">更多竞赛 &gt;&gt;</el-button>
+        </div>
+
+        <article
+          v-for="contest in contestCards"
+          :key="contest.id"
+          class="contest-row"
+          @click="openContest(contest)"
+        >
+          <div class="contest-logo">
+            <Trophy />
+            <span>acm</span>
+          </div>
+          <div class="contest-info">
+            <div class="contest-title">
+              <h3>{{ contest.title }}</h3>
+              <el-tag type="success">{{ contest.typeLabel }}</el-tag>
+              <el-tag>{{ contest.description || '线上赛' }}</el-tag>
+            </div>
+            <p>开始时间: {{ contest.startText }}</p>
+            <p>结束时间: {{ contest.endText }}</p>
+            <p>比赛时长: {{ contest.durationText }}</p>
+          </div>
+          <el-tag class="status-ribbon" :type="contest.status.tone">{{ contest.status.label }}</el-tag>
+          <el-button class="contest-action" type="success" round :icon="Monitor">外榜</el-button>
+        </article>
+      </section>
+
+      <aside class="side-column">
+        <section class="daily-panel">
+          <div class="week-strip">
+            <button
+              v-for="day in weekDays"
+              :key="day.label"
+              class="day-pill"
+              :class="{ active: day.active }"
+              type="button"
+            >
+              <span>{{ day.label }}</span>
+              <strong>{{ day.day }}</strong>
+            </button>
+          </div>
+
+          <button class="daily-problem" type="button" @click="openDailyProblem">
+            <span><el-icon><Calendar /></el-icon>每日一题</span>
+            <strong>{{ dailyProblem.title }}</strong>
+          </button>
+
+          <div class="stat-grid">
+            <div v-for="item in stats" :key="item.label" class="stat-item">
+              <span>{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+              <small>{{ item.unit }}</small>
+            </div>
+          </div>
+
+          <div class="activity-grid" aria-label="练习热力图">
+            <span
+              v-for="(cell, index) in activityCells"
+              :key="index"
+              :class="{ active: cell.active, strong: cell.strong }"
+            ></span>
+          </div>
+          <div class="month-row">
+            <span>2月</span>
+            <span>3月</span>
+            <span>4月</span>
+            <span>5月</span>
+            <span>6月</span>
+          </div>
+        </section>
+
+        <section class="ranking-panel">
+          <h2><el-icon><Histogram /></el-icon>每日一题排行榜</h2>
+          <div class="ranking-head">
+            <span>排名</span>
+            <span>用户</span>
+            <span>通过时间</span>
+          </div>
+          <div v-for="row in rankingRows" :key="row.rank" class="ranking-row">
+            <strong :class="`rank-${row.rank}`">{{ row.rank }}</strong>
+            <span>{{ row.name }}</span>
+            <span>{{ row.finishTime }}</span>
+          </div>
+        </section>
+      </aside>
     </div>
-    <div class="content">
-      <div class="filter">
-        <div class="input-box">
-          <el-input
-              v-model="formRef.searchStr"
-              style="width: 240px"
-              size="large"
-              placeholder="请输入题目名称或题目编号"
-              :suffix-icon="Search"
-          />
-        </div>
-        <div class="check-group">
-          <el-checkbox-group v-model="formRef.difficulties">
-            <el-checkbox label="难度1" :value="1" size="large" />
-            <el-checkbox label="难度2" :value="2" size="large" />
-            <el-checkbox label="难度3" :value="3" size="large" />
-            <el-checkbox label="难度4" :value="4" size="large" />
-            <el-checkbox label="难度5" :value="5" size="large" />
-          </el-checkbox-group>
-        </div>
-        <div class="search-btn">
-          <el-button
-              type="primary"
-              round :icon="Search"
-              size="large"
-              @click="handleSearch">
-            搜索
-          </el-button>
-        </div>
-        <div class="random-btn">
-          <el-button
-              type="primary"
-              round
-              size="large"
-              @click="getRandomProblem"
-          >
-            随机跳题
-          </el-button>
-        </div>
-      </div>
-      <div class="table-container">
-        <div style="flex: 1; overflow: auto;">
-          <el-table :data="problemList" style="width: 100%; height: 100%;">
-            <el-table-column label="题目编号" prop="customId" />
-            <el-table-column label="题目名称">
-              <template #default="{ row }">
-                <el-button
-                  type="primary" 
-                  link
-                  @click="handleProblemClick(row)"
-                >
-                  {{ row.title }}
-                </el-button>
-              </template>
-            </el-table-column>
-            <el-table-column label="难度" prop="difficulty" />
-          </el-table>
-        </div>
-        <div style="flex-shrink: 0;">
-          <el-pagination
-              v-model:current-page="formRef.page"
-              v-model:page-size="formRef.pageSize"
-              :total="formRef.total"
-              :page-sizes="[20, 40, 60, 80, 100]"
-              :layout="'total, sizes, prev, pager, next, jumper'"
-              background
-              size="large"
-              style="margin: 8px auto"
-              @current-change="getList"
-              @size-change="handleSizeChange"
-          />
-        </div>
-      </div>
-    </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>
-.main {
-  display: flex;
-  flex-direction: column;
-  height: 100vh; /* 使用视口高度 */
-  margin: 0;
-  padding: 0;
+.home-page {
+  min-height: calc(100vh - 62px);
+  background: #f6f7fb;
+  color: #20242a;
 }
 
-.header {
+.home-shell {
+  width: min(1380px, calc(100% - 32px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "hero side"
+    "main side";
+  gap: 18px;
+  margin: 0 auto;
+  padding: 20px 0 40px;
+}
+
+.hero-panel {
+  grid-area: hero;
+  min-height: 315px;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+  overflow: hidden;
+  border: 1px solid #e3e7ed;
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(250, 253, 250, 0.9)),
+    repeating-linear-gradient(90deg, rgba(31, 41, 55, 0.05) 0, rgba(31, 41, 55, 0.05) 1px, transparent 1px, transparent 28px);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+.hero-copy {
   display: flex;
+  flex-direction: column;
   justify-content: center;
-  align-items: center;
+  padding: clamp(28px, 4vw, 52px);
 }
 
-.content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  padding: 0;
+.hero-copy p {
+  margin: 0 0 12px;
+  color: #13975e;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-copy h1 {
+  max-width: 520px;
   margin: 0;
-  height: 100%;
+  color: #18222f;
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.18;
+  letter-spacing: 0;
 }
 
-.filter {
-  display: flex;
-  align-items: center;
-  gap: 40px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  padding: 20px;
-  margin: 0 0 20px 0;
-}
-.input-box {
-  padding: 0 0 0 60px;
-}
-.check-group {
+.hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+  margin-top: 28px;
 }
-.table-container {
+
+.hero-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 315px;
+  background:
+    linear-gradient(0deg, rgba(21, 128, 61, 0.08), rgba(21, 128, 61, 0.08)),
+    linear-gradient(135deg, #dff5e9, #f6fff9 50%, #eaf1ff);
+}
+
+.hero-visual img {
+  width: clamp(126px, 16vw, 190px);
+  height: clamp(126px, 16vw, 190px);
+  object-fit: contain;
+  filter: drop-shadow(0 18px 24px rgba(20, 83, 45, 0.18));
+}
+
+.visual-title {
+  position: absolute;
+  left: 34px;
+  bottom: 30px;
+  color: rgba(20, 83, 45, 0.18);
+  font-size: clamp(36px, 7vw, 86px);
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.visual-grid {
+  position: absolute;
+  right: 28px;
+  top: 28px;
+  width: 150px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.visual-grid span {
+  aspect-ratio: 1;
+  border: 1px solid rgba(20, 83, 45, 0.12);
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.main-column {
+  grid-area: main;
+  min-width: 0;
+}
+
+.side-column {
+  grid-area: side;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.section-head {
   display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 0 100px 0 100px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.section-head h2,
+.ranking-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #252a31;
+  font-size: 22px;
+}
+
+.section-head h2 .el-icon,
+.ranking-panel h2 .el-icon {
+  color: #f5a400;
+}
+
+.section-head p {
+  margin: 4px 0 0;
+  color: #8a93a3;
+}
+
+.contest-row,
+.daily-panel,
+.ranking-panel {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.contest-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+  min-height: 140px;
+  margin-bottom: 12px;
+  padding: 20px 28px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.contest-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
+}
+
+.contest-logo {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  color: #3279c5;
+  font-weight: 900;
+}
+
+.contest-logo svg {
+  width: 58px;
+  height: 58px;
+  color: #f2b52c;
+}
+
+.contest-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.contest-title h3 {
+  margin: 0;
+  color: #303641;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.contest-info p {
+  margin: 4px 0;
+  color: #3f4651;
+  font-size: 16px;
+}
+
+.status-ribbon {
+  position: absolute;
+  top: 14px;
+  right: -28px;
+  width: 104px;
+  justify-content: center;
+  transform: rotate(45deg);
+}
+
+.contest-action {
+  min-width: 104px;
+}
+
+.daily-panel,
+.ranking-panel {
+  padding: 20px;
+}
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.day-pill {
+  min-height: 58px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a2a9b5;
+  font-size: 14px;
+}
+
+.day-pill strong {
+  color: #7b8491;
+  font-size: 18px;
+}
+
+.day-pill.active {
+  background: #eef0f3;
+  color: #303641;
+  font-weight: 800;
+}
+
+.daily-problem {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f2f4;
+  color: #20242a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.daily-problem span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #15995e;
+  font-weight: 800;
+}
+
+.daily-problem strong {
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 18px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid #edf0f3;
+}
+
+.stat-item {
+  display: grid;
+  place-items: center;
+  color: #8a93a3;
+}
+
+.stat-item strong {
+  margin-top: 4px;
+  color: #303641;
+  font-size: 21px;
+}
+
+.stat-item small {
+  color: #8a93a3;
+  font-size: 13px;
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
+  margin-top: 10px;
+}
+
+.activity-grid span {
+  aspect-ratio: 1;
+  border: 1px solid #cfd4dc;
+  background: #eceff3;
+}
+
+.activity-grid span.active {
+  background: #ddfbe6;
+}
+
+.activity-grid span.strong {
+  background: #9fe6b7;
+}
+
+.month-row {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 8px;
+  color: #b2b8c5;
+  font-weight: 700;
+}
+
+.ranking-panel h2 {
+  margin-bottom: 18px;
+  color: #ff9d2f;
+}
+
+.ranking-head,
+.ranking-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+}
+
+.ranking-head {
+  color: #8a93a3;
+}
+
+.ranking-row {
+  color: #4b5563;
+  font-size: 16px;
+}
+
+.ranking-row strong {
+  color: #1f2937;
+  font-size: 20px;
+}
+
+.ranking-row .rank-1,
+.ranking-row .rank-2,
+.ranking-row .rank-3 {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 16px;
+}
+
+.ranking-row .rank-1 {
+  background: #f6c343;
+}
+
+.ranking-row .rank-2 {
+  background: #aeb7c4;
+}
+
+.ranking-row .rank-3 {
+  background: #d6a06d;
+}
+
+@media (max-width: 1080px) {
+  .home-shell {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "hero"
+      "side"
+      "main";
+  }
+
+  .side-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .home-shell {
+    width: min(100% - 20px, 1380px);
+  }
+
+  .hero-panel,
+  .contest-row,
+  .side-column {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-panel {
+    min-height: 0;
+  }
+
+  .hero-visual {
+    min-height: 220px;
+  }
+
+  .contest-row {
+    align-items: flex-start;
+  }
+
+  .contest-action {
+    width: fit-content;
+  }
 }
 </style>
