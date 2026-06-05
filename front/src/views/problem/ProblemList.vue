@@ -83,7 +83,6 @@ onMounted(() => {
         <p>Problem Library</p>
         <h1>题库</h1>
       </div>
-      <el-button type="primary" round size="large" @click="getRandomProblem">随机跳题</el-button>
     </div>
 
     <div class="filter">
@@ -106,6 +105,9 @@ onMounted(() => {
       </div>
       <el-button type="primary" round :icon="Search" size="large" @click="handleSearch">
         搜索
+      </el-button>
+      <el-button type="primary" round size="large" @click="getRandomProblem">
+        随机跳题
       </el-button>
     </div>
 
@@ -169,7 +171,7 @@ onMounted(() => {
 
 .filter {
   display: grid;
-  grid-template-columns: minmax(220px, 320px) minmax(260px, 1fr) auto;
+  grid-template-columns: minmax(220px, 320px) minmax(260px, 1fr) auto auto;
   align-items: center;
   gap: 22px;
   margin-bottom: 18px;
