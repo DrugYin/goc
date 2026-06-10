@@ -1,7 +1,6 @@
-const formatDateTimeText = (value) => {
-  if (!value) return '-'
-  return String(value).replace('T', ' ').slice(0, 19)
-}
+const { formatDateTime } = require('./format')
+
+const formatDateTimeText = formatDateTime
 
 const getContestStatus = (contest, now = Date.now()) => {
   const start = new Date(contest.startTime).getTime()

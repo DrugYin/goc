@@ -32,7 +32,8 @@ CREATE TABLE sys_problem_score (
     score INT NOT NULL,
     detail VARCHAR(255) NOT NULL,
     raw_text VARCHAR(2000) NOT NULL,
-    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ranking (user_id, problem_id, score, gmt_create)
 );
 
 CREATE TABLE sys_contest (

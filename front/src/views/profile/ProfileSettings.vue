@@ -171,7 +171,7 @@ onMounted(loadCurrentProfile)
 
 <style scoped>
 .profile-page {
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - var(--header-height));
   background: #f5f7fa;
   padding: 32px 24px;
   box-sizing: border-box;

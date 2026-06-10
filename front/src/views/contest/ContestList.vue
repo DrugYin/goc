@@ -70,7 +70,7 @@ onMounted(loadContests)
 
 <style scoped>
 .contest-page {
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - var(--header-height));
   padding: 28px clamp(16px, 5vw, 72px);
   background: #f5f7fb;
 }

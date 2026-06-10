@@ -17,27 +17,18 @@ public interface SysProblemScoreMapper extends BaseMapper<SysProblemScore> {
                 u.id AS user_id,
                 u.username AS username,
                 u.nickname AS nickname,
-                ranking.completed_count AS completed_count,
-                ranking.last_completed_at AS last_completed_at
+                COUNT(DISTINCT sps.problem_id) AS completed_count,
+                MAX(sps.min_create) AS last_completed_at
             FROM sys_user u
             JOIN (
-                SELECT
-                    completed.user_id,
-                    COUNT(*) AS completed_count,
-                    MAX(completed.completed_at) AS last_completed_at
-                FROM (
-                    SELECT
-                        user_id,
-                        problem_id,
-                        MIN(gmt_create) AS completed_at
-                    FROM sys_problem_score
-                    WHERE score >= 100
-                    GROUP BY user_id, problem_id
-                ) completed
-                GROUP BY completed.user_id
-            ) ranking ON ranking.user_id = u.id
+                SELECT user_id, problem_id, MIN(gmt_create) AS min_create
+                FROM sys_problem_score
+                WHERE score >= 100
+                GROUP BY user_id, problem_id
+            ) sps ON sps.user_id = u.id
             WHERE u.status = 1
-            ORDER BY ranking.completed_count DESC, ranking.last_completed_at ASC, u.id ASC
+            GROUP BY u.id, u.username, u.nickname
+            ORDER BY completed_count DESC, last_completed_at ASC, u.id ASC
             LIMIT #{limit}
             """)
     @Results(id = "ProblemRankingRowMap", value = {

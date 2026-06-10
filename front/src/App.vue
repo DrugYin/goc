@@ -20,6 +20,10 @@ import { RouterView } from 'vue-router'
 </template>
 
 <style>
+:root {
+  --header-height: 62px;
+}
+
 .main {
   height: 100%;
 }
@@ -28,7 +32,7 @@ import { RouterView } from 'vue-router'
   position: relative;
   max-width: 100%;
   width: 100%;
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - var(--header-height));
   min-width: 320px;
   padding: 0;
   margin: 0;

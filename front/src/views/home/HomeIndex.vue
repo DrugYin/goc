@@ -268,7 +268,7 @@ onMounted(loadDashboard)
 
 <style scoped>
 .home-page {
-  min-height: calc(100vh - 62px);
+  min-height: calc(100vh - var(--header-height));
   background: #f6f7fb;
   color: #20242a;
 }

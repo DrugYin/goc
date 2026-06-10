@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS sys_problem_score (
     gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     INDEX idx_problem_id (problem_id),
     INDEX idx_user_id (user_id),
-    INDEX idx_gmt_create (gmt_create)
+    INDEX idx_gmt_create (gmt_create),
+    INDEX idx_ranking (user_id, problem_id, score, gmt_create)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目测评成绩表';
 
 CREATE TABLE IF NOT EXISTS sys_contest (

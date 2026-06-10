@@ -50,7 +50,7 @@ const goAccountSettings = () => {
     <nav class="nav-links" aria-label="主导航">
       <button
         v-for="item in navItems"
-        :key="item.label"
+        :key="item.key"
         class="nav-link"
         :class="{ active: isActiveNav(item) }"
         type="button"

@@ -48,7 +48,7 @@ const login = async () => {
 
 <style scoped>
 .auth-page {
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - var(--header-height));
   display: grid;
   place-items: center;
   background: #f5f7fa;

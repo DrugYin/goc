@@ -1,7 +1,6 @@
-const formatRankingDateTime = (value) => {
-  if (!value) return '-'
-  return String(value).replace('T', ' ').slice(0, 19)
-}
+const { formatDateTime } = require('./format')
+
+const formatRankingDateTime = formatDateTime
 
 const getRankingDisplayName = (row = {}) => {
   const nickname = String(row.nickname || '').trim()
@@ -16,7 +15,7 @@ const buildRankingRows = (rows = []) => {
   return rows.map((row, index) => ({
     rank: Number(row.rank || index + 1),
     username: row.username || '',
-    displayName: row.displayName || getRankingDisplayName(row),
+    displayName: row.displayName || '',
     completedCount: Number(row.completedCount || 0),
     lastCompletedText: formatRankingDateTime(row.lastCompletedAt)
   }))

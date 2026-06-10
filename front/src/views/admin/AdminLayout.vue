@@ -45,7 +45,7 @@ onMounted(async () => {
 .admin-shell {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - var(--header-height));
   background: #f4f6f8;
 }
 .admin-sidebar {

@@ -16,13 +16,14 @@ const rows = buildRankingRows([
   {
     rank: 1,
     username: 'alice',
-    nickname: 'Alice',
+    displayName: 'Alice',
     completedCount: 5,
     lastCompletedAt: '2026-06-05T09:08:07'
   },
   {
     rank: 2,
     username: 'bob',
+    displayName: 'bob',
     completedCount: 0,
     lastCompletedAt: null
   }

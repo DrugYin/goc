@@ -14,6 +14,7 @@ import {
 } from '@element-plus/icons-vue'
 import { contestApis } from '@/api/contest'
 import { authState, isLoggedIn } from '@/utils/auth'
+import { formatDateTime } from '@/utils/format'
 import {
   getContestJoined,
   getContestToken,
@@ -181,11 +182,6 @@ const findFirstSolved = (problemId) => {
     }))
     .filter((item) => isAcceptedScore(item.score?.score) && item.score?.submitTime)
     .sort((a, b) => new Date(a.score.submitTime).getTime() - new Date(b.score.submitTime).getTime())[0]
-}
-
-const formatDateTime = (value) => {
-  if (!value) return '-'
-  return String(value).replace('T', ' ').slice(0, 19)
 }
 
 const formatFinishTime = (value) => value ? formatDateTime(value) : '-'
@@ -433,7 +429,7 @@ onMounted(loadDetail)
 
 <style scoped>
 .contest-workbench {
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - var(--header-height));
   background: #f5f6f8;
   color: #111827;
 }
