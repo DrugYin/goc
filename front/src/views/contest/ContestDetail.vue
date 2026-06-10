@@ -192,7 +192,7 @@ onMounted(loadDetail)
 <template>
   <main v-loading="loading" class="contest-workbench">
     <header class="contest-topbar">
-      <button class="brand-lockup" type="button" @click="router.push({ name: 'ContestList' })">
+      <button class="brand-lockup" type="button" @click="setActiveView('home')">
         <img src="@/assets/logo.png" alt="GoC" />
         <span>CREATIVE</span>
       </button>

@@ -11,6 +11,7 @@ DROP TABLE IF EXISTS sys_contest_participant;
 DROP TABLE IF EXISTS sys_contest_account;
 DROP TABLE IF EXISTS sys_contest_problem;
 DROP TABLE IF EXISTS sys_contest;
+DROP TABLE IF EXISTS sys_daily_problem;
 DROP TABLE IF EXISTS sys_problem_score;
 DROP TABLE IF EXISTS sys_problem;
 
@@ -34,6 +35,13 @@ CREATE TABLE sys_problem_score (
     raw_text VARCHAR(2000) NOT NULL,
     gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_ranking (user_id, problem_id, score, gmt_create)
+);
+
+CREATE TABLE sys_daily_problem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    daily_date DATE NOT NULL UNIQUE,
+    problem_id BIGINT NOT NULL,
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE sys_contest (

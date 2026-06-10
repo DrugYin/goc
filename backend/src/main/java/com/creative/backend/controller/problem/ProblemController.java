@@ -1,5 +1,6 @@
 package com.creative.backend.controller.problem;
 
+import com.creative.backend.controller.problem.vo.DailyProblemVO;
 import com.creative.backend.controller.problem.param.QueryProblemsParam;
 import com.creative.backend.controller.problem.param.SaveProblemScoreParam;
 import com.creative.backend.pojo.ResponseResult;
@@ -54,6 +55,21 @@ public class ProblemController {
         return ResponseResult.success(problemService.getRandomProblem());
     }
 
+    @GetMapping("/daily")
+    public ResponseResult<?> getDailyProblem() {
+        return ResponseResult.success(problemService.getDailyProblem());
+    }
+
+    @GetMapping("/daily/ranking")
+    public ResponseResult<?> getDailyRanking(
+            @RequestParam(defaultValue = "8")
+            @Min(value = 1, message = "排行榜数量必须大于0")
+            @Max(value = 100, message = "排行榜数量不能超过100") Integer limit
+    ) {
+        DailyProblemVO dailyProblem = problemService.getDailyProblem();
+        return ResponseResult.success(problemScoreService.listDailyRanking(dailyProblem.getDate(), dailyProblem.getId(), limit));
+    }
+
     @GetMapping("/ranking")
     public ResponseResult<?> getRanking(
             @RequestParam(defaultValue = "50")
@@ -92,5 +108,14 @@ public class ProblemController {
             @Min(value = 1, message = "题目ID必须大于0") Long id
     ) {
         return ResponseResult.success(problemScoreService.getLatestScore(id, SecurityUtils.currentUser()));
+    }
+
+    @GetMapping("/score/heatmap")
+    public ResponseResult<?> getHeatmap(
+            @RequestParam(defaultValue = "112")
+            @Min(value = 1, message = "热力图天数必须大于0")
+            @Max(value = 366, message = "热力图天数不能超过366") Integer days
+    ) {
+        return ResponseResult.success(problemScoreService.getHeatmap(SecurityUtils.currentUser(), days));
     }
 }

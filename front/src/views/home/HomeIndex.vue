@@ -11,66 +11,31 @@ import {
 } from '@element-plus/icons-vue'
 import { contestApis } from '@/api/contest'
 import { problemApis } from '@/api/problem'
-import { buildContestCards } from '@/utils/homeDashboard'
-import { buildRankingRows } from '@/utils/rankingBoard'
+import { isLoggedIn } from '@/utils/auth'
+import {
+  buildContestCards,
+  buildHeatmapCells,
+  buildHeatmapStats,
+  buildMonthLabels,
+  buildWeekDays,
+  formatDateTimeText
+} from '@/utils/homeDashboard'
 
 const router = useRouter()
 const loading = ref(false)
 const contests = ref([])
-const problems = ref([])
-const rankingRows = ref([])
+const dailyProblemData = ref(null)
+const dailyRankingRows = ref([])
+const heatmap = ref(null)
 
-const fallbackContests = [
-  {
-    id: 'demo-1',
-    title: '2026-04-21 春季多校联合组队训练赛第十场',
-    type: 'PUBLIC',
-    startTime: '2026-04-21T12:30:00',
-    endTime: '2026-04-21T17:30:00',
-    description: '外榜训练赛'
-  },
-  {
-    id: 'demo-2',
-    title: '2026-04-19 春季多校联合组队训练赛第九场',
-    type: 'ACCOUNT',
-    startTime: '2026-04-19T12:30:00',
-    endTime: '2026-04-19T17:30:00',
-    description: '组队训练'
-  },
-  {
-    id: 'demo-3',
-    title: '2026-04-14 春季多校联合组队训练赛第八场',
-    type: 'ACCOUNT',
-    startTime: '2026-04-14T12:30:00',
-    endTime: '2026-04-14T17:30:00',
-    description: '专题训练'
-  }
-]
-
-const weekDays = [
-  { label: '周五', day: '今天', active: true },
-  { label: '周六', day: '6' },
-  { label: '周日', day: '7' },
-  { label: '周一', day: '8' },
-  { label: '周二', day: '9' },
-  { label: '周三', day: '10' },
-  { label: '周四', day: '11' }
-]
-
-const activityCells = Array.from({ length: 112 }, (_, index) => ({
-  active: index % 23 === 0 || index > 105,
-  strong: index === 111
-}))
+const weekDays = computed(() => buildWeekDays())
 
 const contestCards = computed(() => {
-  const source = contests.value.length > 0 ? contests.value : fallbackContests
-  return buildContestCards(source).slice(0, 3)
+  return buildContestCards(contests.value).slice(0, 3)
 })
 
-const rankingPreviewRows = computed(() => buildRankingRows(rankingRows.value).slice(0, 8))
-
 const dailyProblem = computed(() => {
-  const problem = problems.value[0]
+  const problem = dailyProblemData.value
   if (problem) {
     return {
       id: problem.id,
@@ -83,34 +48,38 @@ const dailyProblem = computed(() => {
   }
 })
 
-const stats = computed(() => [
-  { label: '连续提交', value: '0', unit: '天' },
-  { label: '本月通过', value: String(problems.value.filter((item) => item.status === 1).length), unit: '次' },
-  { label: '本月提交', value: String(problems.value.length), unit: '次' }
-])
+const heatmapCells = computed(() => buildHeatmapCells(heatmap.value?.days || []))
+const heatmapMonthLabels = computed(() => buildMonthLabels(heatmapCells.value))
+const stats = computed(() => buildHeatmapStats(heatmap.value || {}))
+
+const formatDailyCompletedTime = (value) => formatDateTimeText(value).slice(5, 16)
 
 const loadDashboard = async () => {
   loading.value = true
   try {
-    const [contestRes, problemRes, rankingRes] = await Promise.allSettled([
+    const requests = [
       contestApis.getContests(),
-      problemApis.getProblemList({
-        page: 1,
-        pageSize: 8,
-        difficulties: [1, 2, 3, 4, 5],
-        searchStr: ''
-      }),
-      problemApis.getRanking({ limit: 8 })
-    ])
+      problemApis.getDailyProblem(),
+      problemApis.getDailyRanking({ limit: 8 })
+    ]
+    if (isLoggedIn.value) {
+      requests.push(problemApis.getScoreHeatmap({ days: 112 }))
+    }
+    const [contestRes, dailyRes, dailyRankingRes, heatmapRes] = await Promise.allSettled(requests)
 
     if (contestRes.status === 'fulfilled') {
       contests.value = contestRes.value.data || []
     }
-    if (problemRes.status === 'fulfilled') {
-      problems.value = problemRes.value.data?.data || []
+    if (dailyRes.status === 'fulfilled') {
+      dailyProblemData.value = dailyRes.value.data || null
     }
-    if (rankingRes.status === 'fulfilled') {
-      rankingRows.value = rankingRes.value.data || []
+    if (dailyRankingRes.status === 'fulfilled') {
+      dailyRankingRows.value = dailyRankingRes.value.data || []
+    }
+    if (heatmapRes?.status === 'fulfilled') {
+      heatmap.value = heatmapRes.value.data || null
+    } else {
+      heatmap.value = null
     }
   } finally {
     loading.value = false
@@ -200,6 +169,9 @@ onMounted(loadDashboard)
           <el-tag class="status-ribbon" :type="contest.status.tone">{{ contest.status.label }}</el-tag>
           <el-button class="contest-action" type="success" round :icon="Monitor">外榜</el-button>
         </article>
+        <section v-if="contestCards.length === 0" class="contest-empty">
+          <el-empty description="暂无近期竞赛" />
+        </section>
       </section>
 
       <aside class="side-column">
@@ -222,7 +194,7 @@ onMounted(loadDashboard)
             <strong>{{ dailyProblem.title }}</strong>
           </button>
 
-          <div class="stat-grid">
+          <div v-if="isLoggedIn" class="stat-grid">
             <div v-for="item in stats" :key="item.label" class="stat-item">
               <span>{{ item.label }}</span>
               <strong>{{ item.value }}</strong>
@@ -230,36 +202,37 @@ onMounted(loadDashboard)
             </div>
           </div>
 
-          <div class="activity-grid" aria-label="练习热力图">
+          <div v-if="isLoggedIn" class="activity-grid" aria-label="练习热力图">
             <span
-              v-for="(cell, index) in activityCells"
-              :key="index"
-              :class="{ active: cell.active, strong: cell.strong }"
+              v-for="cell in heatmapCells"
+              :key="cell.date"
+              :title="`${cell.date}：提交 ${cell.submitCount} 次，通过 ${cell.completedCount} 次`"
+              :class="[`level-${cell.level}`, { today: cell.isToday }]"
             ></span>
           </div>
-          <div class="month-row">
-            <span>2月</span>
-            <span>3月</span>
-            <span>4月</span>
-            <span>5月</span>
-            <span>6月</span>
+          <div v-if="isLoggedIn" class="month-row">
+            <span
+              v-for="item in heatmapMonthLabels"
+              :key="`${item.label}-${item.index}`"
+              :style="{ gridColumnStart: item.index + 1 }"
+            >{{ item.label }}</span>
           </div>
         </section>
 
         <section class="ranking-panel">
-          <h2><el-icon><Histogram /></el-icon>完成题数排行榜</h2>
+          <h2><el-icon><Histogram /></el-icon>每日一题排行榜</h2>
           <div class="ranking-head">
             <span>排名</span>
             <span>用户</span>
-            <span>完成题数</span>
+            <span>完成时间</span>
           </div>
-          <div v-for="row in rankingPreviewRows" :key="row.rank" class="ranking-row">
+          <div v-for="row in dailyRankingRows" :key="row.rank" class="ranking-row">
             <strong :class="`rank-${row.rank}`">{{ row.rank }}</strong>
             <span>{{ row.displayName }}</span>
-            <span>{{ row.completedCount }} 题</span>
+            <span>{{ formatDailyCompletedTime(row.completedAt) }}</span>
           </div>
-          <el-empty v-if="rankingPreviewRows.length === 0" description="暂无完成记录" />
-          <el-button class="ranking-more" text @click="router.push({ name: 'RankingPage' })">查看完整榜单 &gt;&gt;</el-button>
+          <el-empty v-if="dailyRankingRows.length === 0" description="今日暂无满分记录" />
+          <el-button class="ranking-more" text @click="openDailyProblem">去挑战今日题 &gt;&gt;</el-button>
         </section>
       </aside>
     </div>
@@ -436,6 +409,16 @@ onMounted(loadDashboard)
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
+.contest-empty {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
 .contest-row:hover {
   transform: translateY(-2px);
   box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
@@ -591,20 +574,35 @@ onMounted(loadDashboard)
   background: #eceff3;
 }
 
-.activity-grid span.active {
+.activity-grid span.level-1 {
   background: #ddfbe6;
 }
 
-.activity-grid span.strong {
+.activity-grid span.level-2 {
   background: #9fe6b7;
 }
 
+.activity-grid span.level-3 {
+  background: #32c36c;
+}
+
+.activity-grid span.today {
+  border-color: #0f8f60;
+  box-shadow: 0 0 0 1px #0f8f60;
+}
+
 .month-row {
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
   margin-top: 8px;
   color: #b2b8c5;
   font-weight: 700;
+  font-size: 12px;
+}
+
+.month-row span {
+  white-space: nowrap;
 }
 
 .ranking-panel h2 {
@@ -615,7 +613,7 @@ onMounted(loadDashboard)
 .ranking-head,
 .ranking-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 82px;
+  grid-template-columns: 64px minmax(0, 1fr) 92px;
   align-items: center;
   gap: 10px;
   min-height: 38px;

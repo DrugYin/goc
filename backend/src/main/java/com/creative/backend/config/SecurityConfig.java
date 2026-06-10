@@ -41,6 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/problem/score").authenticated()
                         .requestMatchers(HttpMethod.GET, "/problem/score/latest/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/problem/score/heatmap").authenticated()
                         .requestMatchers(HttpMethod.GET, "/problem", "/problem/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout").permitAll()
                         .requestMatchers("/auth/**").authenticated()

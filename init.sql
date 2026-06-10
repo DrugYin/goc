@@ -34,6 +34,15 @@ CREATE TABLE IF NOT EXISTS sys_problem_score (
     INDEX idx_ranking (user_id, problem_id, score, gmt_create)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目测评成绩表';
 
+CREATE TABLE IF NOT EXISTS sys_daily_problem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    daily_date DATE NOT NULL COMMENT '每日题日期',
+    problem_id BIGINT NOT NULL COMMENT '题目ID',
+    gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    UNIQUE KEY uk_daily_date (daily_date),
+    INDEX idx_problem_id (problem_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='每日一题表';
+
 CREATE TABLE IF NOT EXISTS sys_contest (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
     title VARCHAR(100) NOT NULL COMMENT '比赛标题',
