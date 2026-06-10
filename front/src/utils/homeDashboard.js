@@ -1,6 +1,5 @@
 const { formatDateTime } = require('./format')
 
-const formatDateTimeText = formatDateTime
 const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 const padNumber = (value) => String(value).padStart(2, '0')
@@ -38,7 +37,7 @@ const formatDurationText = (contest) => {
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
-  return `${String(hours).padStart(2, '0')} 小时 ${String(minutes).padStart(2, '0')} 分 ${String(seconds).padStart(2, '0')} 秒`
+  return `${padNumber(hours)} 小时 ${padNumber(minutes)} 分 ${padNumber(seconds)} 秒`
 }
 
 const buildContestCards = (contests = [], now = Date.now()) => {
@@ -48,8 +47,8 @@ const buildContestCards = (contests = [], now = Date.now()) => {
       ...contest,
       status: getContestStatus(contest, now),
       typeLabel: contest.type === 'PUBLIC' ? '公开赛' : '账号赛',
-      startText: formatDateTimeText(contest.startTime),
-      endText: formatDateTimeText(contest.endTime),
+      startText: formatDateTime(contest.startTime),
+      endText: formatDateTime(contest.endTime),
       durationText: formatDurationText(contest)
     }))
 }
@@ -122,6 +121,6 @@ module.exports = {
   buildContestCards,
   buildMonthLabels,
   buildWeekDays,
-  formatDateTimeText,
+  formatDateTime,
   getContestStatus
 }

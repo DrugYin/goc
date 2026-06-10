@@ -34,7 +34,8 @@ CREATE TABLE sys_problem_score (
     detail VARCHAR(255) NOT NULL,
     raw_text VARCHAR(2000) NOT NULL,
     gmt_create DATETIME DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_ranking (user_id, problem_id, score, gmt_create)
+    INDEX idx_ranking (user_id, problem_id, score, gmt_create),
+    INDEX idx_heatmap (user_id, gmt_create, score)
 );
 
 CREATE TABLE sys_daily_problem (

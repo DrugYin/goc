@@ -18,7 +18,7 @@ import {
   buildHeatmapStats,
   buildMonthLabels,
   buildWeekDays,
-  formatDateTimeText
+  formatDateTime
 } from '@/utils/homeDashboard'
 
 const router = useRouter()
@@ -44,7 +44,7 @@ const dailyProblem = computed(() => {
   }
   return {
     id: null,
-    title: 'GoC2356. 面试'
+    title: '每日一题'
   }
 })
 
@@ -52,20 +52,16 @@ const heatmapCells = computed(() => buildHeatmapCells(heatmap.value?.days || [])
 const heatmapMonthLabels = computed(() => buildMonthLabels(heatmapCells.value))
 const stats = computed(() => buildHeatmapStats(heatmap.value || {}))
 
-const formatDailyCompletedTime = (value) => formatDateTimeText(value).slice(5, 16)
+const formatDailyCompletedTime = (value) => formatDateTime(value).slice(5, 16)
 
 const loadDashboard = async () => {
   loading.value = true
   try {
-    const requests = [
+    const [contestRes, dailyRes, heatmapRes] = await Promise.allSettled([
       contestApis.getContests(),
       problemApis.getDailyProblem(),
-      problemApis.getDailyRanking({ limit: 8 })
-    ]
-    if (isLoggedIn.value) {
-      requests.push(problemApis.getScoreHeatmap({ days: 112 }))
-    }
-    const [contestRes, dailyRes, dailyRankingRes, heatmapRes] = await Promise.allSettled(requests)
+      isLoggedIn.value ? problemApis.getScoreHeatmap({ days: 112 }) : Promise.resolve(null)
+    ])
 
     if (contestRes.status === 'fulfilled') {
       contests.value = contestRes.value.data || []
@@ -73,13 +69,19 @@ const loadDashboard = async () => {
     if (dailyRes.status === 'fulfilled') {
       dailyProblemData.value = dailyRes.value.data || null
     }
-    if (dailyRankingRes.status === 'fulfilled') {
-      dailyRankingRows.value = dailyRankingRes.value.data || []
-    }
-    if (heatmapRes?.status === 'fulfilled') {
+    if (heatmapRes?.status === 'fulfilled' && heatmapRes.value) {
       heatmap.value = heatmapRes.value.data || null
     } else {
       heatmap.value = null
+    }
+
+    if (dailyProblemData.value) {
+      const { date, id } = dailyProblemData.value
+      const dailyRankingRes = await problemApis.getDailyRanking({ date, problemId: id, limit: 8 })
+        .catch(() => null)
+      if (dailyRankingRes) {
+        dailyRankingRows.value = dailyRankingRes.data || []
+      }
     }
   } finally {
     loading.value = false
@@ -194,29 +196,31 @@ onMounted(loadDashboard)
             <strong>{{ dailyProblem.title }}</strong>
           </button>
 
-          <div v-if="isLoggedIn" class="stat-grid">
-            <div v-for="item in stats" :key="item.label" class="stat-item">
-              <span>{{ item.label }}</span>
-              <strong>{{ item.value }}</strong>
-              <small>{{ item.unit }}</small>
+          <template v-if="isLoggedIn">
+            <div class="stat-grid">
+              <div v-for="item in stats" :key="item.label" class="stat-item">
+                <span>{{ item.label }}</span>
+                <strong>{{ item.value }}</strong>
+                <small>{{ item.unit }}</small>
+              </div>
             </div>
-          </div>
 
-          <div v-if="isLoggedIn" class="activity-grid" aria-label="练习热力图">
-            <span
-              v-for="cell in heatmapCells"
-              :key="cell.date"
-              :title="`${cell.date}：提交 ${cell.submitCount} 次，通过 ${cell.completedCount} 次`"
-              :class="[`level-${cell.level}`, { today: cell.isToday }]"
-            ></span>
-          </div>
-          <div v-if="isLoggedIn" class="month-row">
-            <span
-              v-for="item in heatmapMonthLabels"
-              :key="`${item.label}-${item.index}`"
-              :style="{ gridColumnStart: item.index + 1 }"
-            >{{ item.label }}</span>
-          </div>
+            <div class="activity-grid" aria-label="练习热力图">
+              <span
+                v-for="cell in heatmapCells"
+                :key="cell.date"
+                :title="`${cell.date}：提交 ${cell.submitCount} 次，通过 ${cell.completedCount} 次`"
+                :class="[`level-${cell.level}`, { today: cell.isToday }]"
+              ></span>
+            </div>
+            <div class="month-row">
+              <span
+                v-for="item in heatmapMonthLabels"
+                :key="`${item.label}-${item.index}`"
+                :style="{ gridColumnStart: item.index + 1 }"
+              >{{ item.label }}</span>
+            </div>
+          </template>
         </section>
 
         <section class="ranking-panel">

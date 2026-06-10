@@ -6,7 +6,7 @@ const {
   buildMonthLabels,
   buildWeekDays,
   getContestStatus,
-  formatDateTimeText
+  formatDateTime
 } = require('../src/utils/homeDashboard')
 
 const now = new Date('2026-04-21T12:30:00').getTime()
@@ -27,7 +27,7 @@ assert.deepStrictEqual(getContestStatus({
   tone: 'info'
 })
 
-assert.strictEqual(formatDateTimeText('2026-04-21T12:30:00'), '2026-04-21 12:30:00')
+assert.strictEqual(formatDateTime('2026-04-21T12:30:00'), '2026-04-21 12:30:00')
 
 const cards = buildContestCards([
   {

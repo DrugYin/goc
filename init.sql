@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS sys_problem_score (
     INDEX idx_problem_id (problem_id),
     INDEX idx_user_id (user_id),
     INDEX idx_gmt_create (gmt_create),
-    INDEX idx_ranking (user_id, problem_id, score, gmt_create)
+    INDEX idx_ranking (user_id, problem_id, score, gmt_create),
+    INDEX idx_heatmap (user_id, gmt_create, score)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目测评成绩表';
 
 CREATE TABLE IF NOT EXISTS sys_daily_problem (

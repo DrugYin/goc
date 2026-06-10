@@ -1,16 +1,11 @@
 const assert = require('assert')
 const {
   buildRankingRows,
-  formatRankingDateTime,
-  getRankingDisplayName
+  formatRankingDateTime
 } = require('../src/utils/rankingBoard')
 
 assert.strictEqual(formatRankingDateTime('2026-06-05T09:08:07'), '2026-06-05 09:08:07')
 assert.strictEqual(formatRankingDateTime(null), '-')
-
-assert.strictEqual(getRankingDisplayName({ nickname: ' Alice ', username: 'alice' }), 'Alice')
-assert.strictEqual(getRankingDisplayName({ nickname: '', username: 'bob' }), 'bob')
-assert.strictEqual(getRankingDisplayName({}), '匿名用户')
 
 const rows = buildRankingRows([
   {

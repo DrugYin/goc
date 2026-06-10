@@ -133,7 +133,8 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
                     return existingProblem;
                 }
             }
-            throw ex;
+            BusinessException.throwException(GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
+            return null;
         }
     }
 
@@ -151,13 +152,20 @@ public class SysProblemServiceImpl extends ServiceImpl<SysProblemMapper, SysProb
     }
 
     private SysProblem selectProblemForDate(LocalDate date) {
-        List<SysProblem> problems = list(new LambdaQueryWrapper<SysProblem>()
-                .eq(SysProblem::getStatus, ENABLED_STATUS)
-                .orderByAsc(SysProblem::getId));
-        BusinessException.throwIf(problems.isEmpty(), GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
+        Long total = getBaseMapper().selectCount(new LambdaQueryWrapper<SysProblem>()
+                .eq(SysProblem::getStatus, ENABLED_STATUS));
+        BusinessException.throwIf(total == null || total == 0, GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
 
+        // LCG deterministic seed so the same date always picks the same problem
         long seed = date.toEpochDay() * 1103515245L + 12345L;
-        int index = Math.floorMod(seed, problems.size());
-        return problems.get(index);
+        long offset = Math.floorMod(seed, total);
+        Page<SysProblem> page = getBaseMapper().selectPage(
+                new Page<>(offset + 1, 1),
+                new LambdaQueryWrapper<SysProblem>()
+                        .eq(SysProblem::getStatus, ENABLED_STATUS)
+                        .orderByAsc(SysProblem::getId));
+
+        BusinessException.throwIf(page.getRecords().isEmpty(), GlobalErrorCodeEnum.PROBLEM_NOT_FOUND);
+        return page.getRecords().getFirst();
     }
 }

@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -62,12 +63,16 @@ public class ProblemController {
 
     @GetMapping("/daily/ranking")
     public ResponseResult<?> getDailyRanking(
+            @RequestParam(required = false) LocalDate date,
+            @RequestParam(required = false) Long problemId,
             @RequestParam(defaultValue = "8")
             @Min(value = 1, message = "排行榜数量必须大于0")
             @Max(value = 100, message = "排行榜数量不能超过100") Integer limit
     ) {
         DailyProblemVO dailyProblem = problemService.getDailyProblem();
-        return ResponseResult.success(problemScoreService.listDailyRanking(dailyProblem.getDate(), dailyProblem.getId(), limit));
+        LocalDate effectiveDate = date != null ? date : dailyProblem.getDate();
+        Long effectiveProblemId = problemId != null ? problemId : dailyProblem.getId();
+        return ResponseResult.success(problemScoreService.listDailyRanking(effectiveDate, effectiveProblemId, limit));
     }
 
     @GetMapping("/ranking")

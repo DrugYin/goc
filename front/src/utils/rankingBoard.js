@@ -2,14 +2,6 @@ const { formatDateTime } = require('./format')
 
 const formatRankingDateTime = formatDateTime
 
-const getRankingDisplayName = (row = {}) => {
-  const nickname = String(row.nickname || '').trim()
-  if (nickname) return nickname
-  const username = String(row.username || '').trim()
-  if (username) return username
-  return '匿名用户'
-}
-
 const buildRankingRows = (rows = []) => {
   if (!Array.isArray(rows)) return []
   return rows.map((row, index) => ({
@@ -23,6 +15,5 @@ const buildRankingRows = (rows = []) => {
 
 module.exports = {
   buildRankingRows,
-  formatRankingDateTime,
-  getRankingDisplayName
+  formatRankingDateTime
 }
