@@ -133,6 +133,115 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void currentUserCanChangePasswordAndKeepCurrentRefreshToken() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "password_user",
+                                  "password": "Password12345",
+                                  "nickname": "Password User"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        JsonNode currentSession = loginSession("password_user", "Password12345");
+        JsonNode otherSession = loginSession("password_user", "Password12345");
+        String currentAccessToken = currentSession.get("accessToken").asText();
+        String currentRefreshToken = currentSession.get("refreshToken").asText();
+        String otherRefreshToken = otherSession.get("refreshToken").asText();
+
+        mockMvc.perform(put("/auth/password")
+                        .header("Authorization", "Bearer " + currentAccessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "WrongPassword123",
+                                  "newPassword": "Changed12345",
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(currentRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
+
+        mockMvc.perform(put("/auth/password")
+                        .header("Authorization", "Bearer " + currentAccessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "Password12345",
+                                  "newPassword": "weak",
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(currentRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
+
+        mockMvc.perform(put("/auth/password")
+                        .header("Authorization", "Bearer " + currentAccessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "Password12345",
+                                  "newPassword": "Changed12345",
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(currentRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.username").value("password_user"))
+                .andExpect(jsonPath("$.data.forcePasswordChange").value(false));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "password_user",
+                                  "password": "Password12345"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "password_user",
+                                  "password": "Changed12345"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.accessToken", notNullValue()));
+
+        mockMvc.perform(get("/auth/me")
+                        .header("Authorization", "Bearer " + currentAccessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.forcePasswordChange").value(false));
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(currentRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "%s"
+                                }
+                                """.formatted(otherRefreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
+    }
+
+    @Test
     void refreshRotatesRefreshTokenAndReturnsLatestUserSession() throws Exception {
         JsonNode loginSession = loginSession("admin", "ChangeMe123");
         String oldRefreshToken = loginSession.get("refreshToken").asText();

@@ -1,5 +1,6 @@
 package com.creative.backend.controller.auth;
 
+import com.creative.backend.controller.auth.param.ChangePasswordParam;
 import com.creative.backend.controller.auth.param.LoginParam;
 import com.creative.backend.controller.auth.param.RefreshTokenParam;
 import com.creative.backend.controller.auth.param.RegisterParam;
@@ -54,5 +55,10 @@ public class AuthController {
     @PutMapping("/profile")
     public ResponseResult<LoginUserVO> updateProfile(@Valid @RequestBody UpdateProfileParam param) {
         return ResponseResult.success(authService.updateProfile(param));
+    }
+
+    @PutMapping("/password")
+    public ResponseResult<LoginUserVO> changePassword(@Valid @RequestBody ChangePasswordParam param) {
+        return ResponseResult.success(authService.changePassword(param));
     }
 }

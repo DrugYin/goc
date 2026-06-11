@@ -1,5 +1,6 @@
 package com.creative.backend.service;
 
+import com.creative.backend.controller.auth.param.ChangePasswordParam;
 import com.creative.backend.controller.auth.param.LoginParam;
 import com.creative.backend.controller.auth.param.RefreshTokenParam;
 import com.creative.backend.controller.auth.param.RegisterParam;
@@ -20,4 +21,6 @@ public interface AuthService {
     LoginUserVO me();
 
     LoginUserVO updateProfile(UpdateProfileParam param);
+
+    LoginUserVO changePassword(ChangePasswordParam param);
 }

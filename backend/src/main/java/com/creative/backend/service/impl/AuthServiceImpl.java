@@ -1,6 +1,7 @@
 package com.creative.backend.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.creative.backend.controller.auth.param.ChangePasswordParam;
 import com.creative.backend.controller.auth.param.LoginParam;
 import com.creative.backend.controller.auth.param.RefreshTokenParam;
 import com.creative.backend.controller.auth.param.RegisterParam;
@@ -145,6 +146,45 @@ public class AuthServiceImpl implements AuthService {
         user.setEmail(StringUtils.hasText(param.email()) ? param.email().trim() : null);
         userMapper.updateById(user);
 
+        return toLoginUserVO(user, currentUser.roles());
+    }
+
+    @Override
+    @Transactional
+    public LoginUserVO changePassword(ChangePasswordParam param) {
+        CurrentUser currentUser = SecurityUtils.currentUser();
+        SysUser user = userMapper.selectById(currentUser.id());
+        BusinessException.throwIfNull(user, GlobalErrorCodeEnum.USER_NOT_FOUND);
+        BusinessException.throwIf(!passwordEncoder.matches(param.currentPassword(), user.getPassword()), "当前密码错误");
+        BusinessException.throwIf(!passwordPolicy.isValid(param.newPassword()), "新密码需为8-64位并包含字母和数字");
+
+        TokenClaims claims = jwtService.parseToken(param.refreshToken());
+        BusinessException.throwIf(!"refresh".equals(claims.tokenType()), "刷新令牌无效");
+        BusinessException.throwIf(!currentUser.id().equals(claims.userId()), "刷新令牌无效");
+
+        String currentTokenHash = hashToken(param.refreshToken());
+        SysRefreshToken currentRefreshToken = refreshTokenMapper.selectOne(new LambdaQueryWrapper<SysRefreshToken>()
+                .eq(SysRefreshToken::getTokenHash, currentTokenHash)
+                .eq(SysRefreshToken::getUserId, currentUser.id())
+                .eq(SysRefreshToken::getRevoked, false)
+                .last("LIMIT 1"));
+        BusinessException.throwIf(currentRefreshToken == null
+                || currentRefreshToken.getExpiresAt().isBefore(LocalDateTime.now()), "刷新令牌已失效");
+
+        user.setPassword(passwordEncoder.encode(param.newPassword()));
+        user.setForcePasswordChange(false);
+        userMapper.updateById(user);
+
+        List<SysRefreshToken> otherTokens = refreshTokenMapper.selectList(new LambdaQueryWrapper<SysRefreshToken>()
+                .eq(SysRefreshToken::getUserId, currentUser.id())
+                .eq(SysRefreshToken::getRevoked, false)
+                .ne(SysRefreshToken::getTokenHash, currentTokenHash));
+        for (SysRefreshToken token : otherTokens) {
+            token.setRevoked(true);
+            refreshTokenMapper.updateById(token);
+        }
+
+        auditLogService.record(currentUser.id(), AuditAction.CHANGE_PASSWORD, "USER", String.valueOf(user.getId()), user.getUsername());
         return toLoginUserVO(user, currentUser.roles());
     }
 

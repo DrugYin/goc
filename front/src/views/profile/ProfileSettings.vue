@@ -4,8 +4,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, Edit, Lock, Message, User } from '@element-plus/icons-vue'
 import { authApis } from '@/api/auth'
-import { authState, setCurrentUser } from '@/utils/auth'
-import { buildAccountSecurityRows, buildProfileForm, getProfileMenuItems, mergeProfileUser } from '@/utils/accountSettings'
+import { authState, getRefreshToken, setCurrentUser } from '@/utils/auth'
+import {
+  buildAccountSecurityRows,
+  buildPasswordForm,
+  buildProfileForm,
+  getProfileMenuItems,
+  mergeProfileUser,
+  validatePasswordForm
+} from '@/utils/accountSettings'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,7 +30,10 @@ const displayName = computed(() => user.value.nickname || user.value.username ||
 const accountRows = computed(() => buildAccountSecurityRows(user.value))
 const editingProfile = ref(false)
 const savingProfile = ref(false)
+const passwordDialogVisible = ref(false)
+const savingPassword = ref(false)
 const profileForm = reactive(buildProfileForm(user.value))
+const passwordForm = reactive(buildPasswordForm())
 
 const goMenu = (item) => {
   router.push({ name: item.routeName })
@@ -45,6 +55,15 @@ const cancelProfileEdit = () => {
   editingProfile.value = false
 }
 
+const resetPasswordForm = () => {
+  Object.assign(passwordForm, buildPasswordForm())
+}
+
+const openPasswordDialog = () => {
+  resetPasswordForm()
+  passwordDialogVisible.value = true
+}
+
 const saveProfile = async () => {
   savingProfile.value = true
   try {
@@ -59,6 +78,36 @@ const saveProfile = async () => {
     // 错误已由 axios 拦截器通过 ElMessage 展示
   } finally {
     savingProfile.value = false
+  }
+}
+
+const savePassword = async () => {
+  const validation = validatePasswordForm(passwordForm)
+  if (!validation.valid) {
+    ElMessage.warning(validation.message)
+    return
+  }
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) {
+    ElMessage.error('登录状态已过期，请重新登录')
+    return
+  }
+
+  savingPassword.value = true
+  try {
+    const res = await authApis.changePassword({
+      currentPassword: passwordForm.currentPassword,
+      newPassword: passwordForm.newPassword,
+      refreshToken
+    })
+    setCurrentUser(mergeProfileUser(user.value, res.data))
+    passwordDialogVisible.value = false
+    resetPasswordForm()
+    ElMessage.success('密码已更新')
+  } catch {
+    // 错误已由 axios 拦截器通过 ElMessage 展示
+  } finally {
+    savingPassword.value = false
   }
 }
 
@@ -77,7 +126,11 @@ const editAccountRow = (row) => {
     startProfileEdit()
     return
   }
-  ElMessage.info('账号资料编辑功能暂未开放')
+  if (row.key === 'password') {
+    openPasswordDialog()
+    return
+  }
+  ElMessage.info('账号暂不支持修改')
 }
 
 onMounted(loadCurrentProfile)
@@ -166,6 +219,45 @@ onMounted(loadCurrentProfile)
         </div>
       </section>
     </div>
+
+    <el-dialog
+      v-model="passwordDialogVisible"
+      title="修改密码"
+      width="440px"
+      @closed="resetPasswordForm"
+    >
+      <el-form class="password-form" label-position="top" @submit.prevent>
+        <el-form-item label="当前密码">
+          <el-input
+            v-model="passwordForm.currentPassword"
+            type="password"
+            autocomplete="current-password"
+            show-password
+          />
+        </el-form-item>
+        <el-form-item label="新密码">
+          <el-input
+            v-model="passwordForm.newPassword"
+            type="password"
+            autocomplete="new-password"
+            show-password
+          />
+        </el-form-item>
+        <el-form-item label="确认新密码">
+          <el-input
+            v-model="passwordForm.confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            show-password
+          />
+        </el-form-item>
+        <p class="password-tip">新密码需为8-64位，并至少包含字母和数字。</p>
+      </el-form>
+      <template #footer>
+        <el-button @click="passwordDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingPassword" @click="savePassword">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -324,6 +416,16 @@ onMounted(loadCurrentProfile)
 .profile-form {
   width: min(560px, 100%);
   margin: 0 auto;
+}
+
+.password-form {
+  margin-top: 4px;
+}
+
+.password-tip {
+  margin: -2px 0 0;
+  color: #909399;
+  font-size: 13px;
 }
 
 .form-actions {
