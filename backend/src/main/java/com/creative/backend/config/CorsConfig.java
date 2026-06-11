@@ -2,7 +2,9 @@ package com.creative.backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
@@ -25,10 +27,11 @@ public class CorsConfig {
     );
 
     @Bean
-    public CorsFilter corsFilter() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${cors.allowed-origins:}") String configuredOrigins) {
         CorsConfiguration config = new CorsConfiguration();
 
-        resolveAllowedOrigins().forEach(config::addAllowedOriginPattern);
+        resolveAllowedOrigins(configuredOrigins).forEach(config::addAllowedOriginPattern);
 
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
@@ -38,11 +41,15 @@ public class CorsConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
 
-        return new CorsFilter(source);
+        return source;
     }
 
-    private List<String> resolveAllowedOrigins() {
-        String configuredOrigins = System.getenv("CORS_ALLOWED_ORIGINS");
+    @Bean
+    public CorsFilter corsFilter(CorsConfigurationSource corsConfigurationSource) {
+        return new CorsFilter(corsConfigurationSource);
+    }
+
+    private List<String> resolveAllowedOrigins(String configuredOrigins) {
         if (configuredOrigins == null || configuredOrigins.trim().isEmpty()) {
             return DEFAULT_ALLOWED_ORIGINS;
         }

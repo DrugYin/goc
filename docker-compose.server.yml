@@ -52,6 +52,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL:-PT15M}
       JWT_REFRESH_TOKEN_TTL: ${JWT_REFRESH_TOKEN_TTL:-P7D}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://154.9.228.248,https://154.9.228.248,http://drecmcs.asia,https://drecmcs.asia,http://www.drecmcs.asia,https://www.drecmcs.asia}
       JAVA_OPTS: -Xms256m -Xmx768m
     depends_on:
       mysql:
@@ -101,11 +102,8 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
-      - "443:443"
     depends_on:
       - backend
-    volumes:
-      - /opt/goc/certs/drecmcs.asia:/etc/nginx/certs/drecmcs.asia:ro
     networks:
       - goc-network
 
