@@ -14,4 +14,12 @@ public final class SecurityUtils {
         }
         return user;
     }
+
+    public static CurrentUser currentUserOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUser user)) {
+            return null;
+        }
+        return user;
+    }
 }

@@ -672,7 +672,21 @@ public class ContestServiceImpl implements ContestService {
                 contest.getStartTime(),
                 contest.getEndTime(),
                 contest.getStatus(),
-                problemIds);
+                problemIds,
+                isCurrentUserJoined(contest));
+    }
+
+    private boolean isCurrentUserJoined(SysContest contest) {
+        if (!SysContest.TYPE_PUBLIC.equals(contest.getType())) {
+            return false;
+        }
+        CurrentUser currentUser = SecurityUtils.currentUserOrNull();
+        if (currentUser == null) {
+            return false;
+        }
+        return contestParticipantMapper.selectCount(new LambdaQueryWrapper<SysContestParticipant>()
+                .eq(SysContestParticipant::getContestId, contest.getId())
+                .eq(SysContestParticipant::getUserId, currentUser.id())) > 0;
     }
 
     private ContestAccountVO toAccountVO(SysContestAccount account, String plainPassword) {

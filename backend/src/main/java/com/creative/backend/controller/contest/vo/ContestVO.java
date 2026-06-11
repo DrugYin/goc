@@ -11,6 +11,7 @@ public record ContestVO(
         LocalDateTime startTime,
         LocalDateTime endTime,
         Integer status,
-        List<Long> problemIds
+        List<Long> problemIds,
+        Boolean joined
 ) {
 }

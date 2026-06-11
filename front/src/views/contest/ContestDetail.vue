@@ -155,6 +155,9 @@ const loadDetail = async () => {
       contestApis.getRanking(contestId.value, contestToken.value)
     ])
     contest.value = contestRes.data
+    if (contest.value?.joined) {
+      setContestJoined(contestId.value, authState.user?.id)
+    }
     problems.value = problemRes.data || []
     ranking.value = rankingRes.data || []
     await loadSubmissions()

@@ -260,6 +260,33 @@ class ContestFlowIntegrationTest {
                 .andExpect(jsonPath("$.data[0].problemScores[0].score").value(0));
     }
 
+    @Test
+    void publicContestDetailMarksAlreadyJoinedUser() throws Exception {
+        String adminToken = adminAccessToken();
+        Long contestId = createContest(adminToken, "PUBLIC",
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(2),
+                "报名状态赛",
+                "已报名状态应从服务端恢复",
+                1L);
+        register("joined_user", "Joined12345", "Joined User");
+        String token = login("joined_user", "Joined12345");
+
+        mockMvc.perform(get("/contests/" + contestId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.joined").value(false));
+
+        mockMvc.perform(post("/contests/" + contestId + "/join")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/contests/" + contestId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.joined").value(true));
+    }
+
     private Long createProblem(String customId, String title, Integer difficulty) {
         SysProblem problem = new SysProblem();
         problem.setCustomId(customId);
