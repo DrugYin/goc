@@ -12,6 +12,7 @@ import { useScorePolling } from '@/composables/useScorePolling'
 const route = useRoute()
 const router = useRouter()
 const frameRef = ref(null)
+const frameLoading = ref(true)
 
 const contestId = computed(() => Number(route.params.contestId))
 const problemId = computed(() => Number(route.params.problemId))
@@ -28,6 +29,16 @@ const { latestScore, saveState, setLatestScore, startPolling, reloadPractice } =
   }, getContestToken(contestId.value))
   ElMessage.success('比赛成绩已保存')
 })
+
+const handleFrameLoad = () => {
+  frameLoading.value = false
+  startPolling()
+}
+
+const reloadFrame = () => {
+  frameLoading.value = true
+  reloadPractice()
+}
 
 const loadLatestScore = async () => {
   try {
@@ -71,17 +82,23 @@ onMounted(() => {
       <div class="score-strip">
         <span class="score-value">{{ latestScore?.score ?? '--' }}</span>
         <span class="score-detail">{{ latestScore?.detail || saveState }}</span>
-        <el-button :icon="Refresh" circle @click="reloadPractice" />
+        <el-button :icon="Refresh" circle @click="reloadFrame" />
       </div>
     </div>
 
-    <iframe
-      ref="frameRef"
-      class="practice-frame"
-      :src="proxyUrl"
-      title="GoC Contest Practice"
-      @load="startPolling"
-    />
+    <div class="practice-frame-shell">
+      <div v-if="frameLoading" class="practice-loading" role="status" aria-live="polite">
+        <span class="loading-spinner" />
+        <span>题目加载中</span>
+      </div>
+      <iframe
+        ref="frameRef"
+        class="practice-frame"
+        :src="proxyUrl"
+        title="GoC Contest Practice"
+        @load="handleFrameLoad"
+      />
+    </div>
   </div>
 </template>
 
@@ -142,11 +159,45 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.practice-frame {
+.practice-frame-shell {
   flex: 1;
-  width: 100%;
+  position: relative;
   min-height: calc(100vh - 126px);
+  background: #ffffff;
+}
+.practice-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
   border: 0;
   background: #ffffff;
+}
+.practice-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  color: #475467;
+  font-size: 15px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(3px);
+}
+.loading-spinner {
+  width: 38px;
+  height: 38px;
+  justify-self: center;
+  border: 3px solid #d1fadf;
+  border-top-color: #18a058;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>
