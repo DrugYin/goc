@@ -14,6 +14,7 @@ import {
   User
 } from '@element-plus/icons-vue'
 import { contestApis } from '@/api/contest'
+import { findProblemScore, isAcceptedScore, hasSubmissionScore } from '@/utils/rankingBoard'
 import { authState, isLoggedIn } from '@/utils/auth'
 import { formatDateTime } from '@/utils/format'
 import {
@@ -204,14 +205,6 @@ const openProblem = (problem) => {
 const openPublicRanking = () => {
   router.push({ name: 'ContestPublicRanking', params: { id: contestId.value } })
 }
-
-const findProblemScore = (row, problemId) => {
-  return row.problemScores?.find((item) => item.problemId === problemId)
-}
-
-const isAcceptedScore = (score) => Number(score || 0) >= 100
-
-const hasSubmissionScore = (score) => Boolean(score?.submitTime)
 
 const formatSubmissionProblemTitle = (submission) => {
   if (submission.problemCustomId) {

@@ -2,7 +2,7 @@
 
 ## 📋 配置概述
 
-GoC Problems 项目支持通过配置文件和环境变量灵活配置MySQL和Redis等服务的连接信息。
+GoC Problems 项目支持通过配置文件和环境变量灵活配置 MySQL、Redis、JWT、CORS、缓存和前端 API 代理等信息。
 
 ## 🗂️ 配置文件结构
 
@@ -23,7 +23,7 @@ backend/src/main/resources/
 ```yaml
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/goc?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://localhost:3306/goc_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     username: root
     password: 123456
   data:
@@ -61,7 +61,7 @@ spring:
 ```yaml
 spring:
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:goc}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:goc_db}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     username: ${MYSQL_USERNAME:goc_user}
     password: ${MYSQL_PASSWORD:goc123456}
   data:
@@ -90,6 +90,7 @@ spring:
 MYSQL_HOST=mysql              # MySQL主机地址
 MYSQL_PORT=3306              # MySQL端口
 MYSQL_DATABASE=goc_db         # 数据库名
+MYSQL_ROOT_PASSWORD=          # MySQL root密码，使用 compose 管理 MySQL 时必填
 MYSQL_USERNAME=goc_user       # 用户名
 MYSQL_PASSWORD=goc123456      # 密码
 ```
@@ -102,6 +103,42 @@ REDIS_PORT=6379              # Redis端口
 REDIS_DATABASE=1             # Redis数据库编号
 REDIS_PASSWORD=              # Redis密码（如果有）
 ```
+
+#### 应用、安全与缓存配置
+```bash
+# Spring与端口
+SPRING_PROFILES_ACTIVE=prod
+SERVER_PORT=8088
+BACKEND_PORT=8088
+FRONTEND_PORT=80
+
+# JWT：生产环境必须替换 JWT_SECRET
+JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
+JWT_ACCESS_TOKEN_TTL=PT15M
+JWT_REFRESH_TOKEN_TTL=P7D
+
+# CORS：前后端分域部署时填写前端来源，多个来源用英文逗号分隔
+CORS_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
+
+# 缓存：不使用 Redis 时可关闭缓存并禁用 Redis 自动配置
+CACHE_ENABLED=true
+CACHE_WARMUP_ENABLED=true
+SPRING_AUTOCONFIGURE_EXCLUDE=
+```
+
+### 当前生产服务器配置摘要
+
+`154.9.228.248` 的生产部署使用 `/opt/goc/current/docker-compose.server.yml` 和同目录 `.env`：
+
+- 前端只发布 HTTP `80`，不配置 SSL 证书，不监听 `443`。
+- `VUE_APP_API_BASE_URL=/api`，前端 nginx 将 `/api/*` 转发到后端容器 `backend:8088`。
+- 后端容器内部监听 `8088`，生产公网入口只走前端 nginx。
+- MySQL 和 Redis 在服务器上仅绑定 `127.0.0.1`，容器间通过 `goc-network` 访问。
+- `MYSQL_DATABASE=goc_db` 必须与 `init.sql` 中的 `CREATE DATABASE` / `USE` 保持一致。
+- `.env` 包含真实 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`JWT_SECRET` 等敏感配置，更新代码时必须保留，不要用本地模板覆盖。
+- `init.sql` 只会在 MySQL 数据卷首次创建时自动执行；已有 `mysql_data` volume 不会因脚本变更自动重放。
+
+当前生产环境如果仍使用同源访问 `http://154.9.228.248`，CORS 通常不会参与浏览器请求；只有前后端分域、跨协议或跨端口访问时，才需要把完整来源加入 `CORS_ALLOWED_ORIGINS`。
 
 ## 🎨 前端环境变量配置
 
@@ -124,8 +161,11 @@ front/
 # 环境标识
 NODE_ENV=development
 
-# 后端API地址
-VUE_APP_API_BASE_URL=http://localhost:8080
+# 前端统一API基础路径
+VUE_APP_API_BASE_URL=/api
+
+# 开发服务器代理目标，/api/* 会转发到该后端并移除 /api 前缀
+VUE_APP_DEV_PROXY_TARGET=http://localhost:8088
 
 # 应用标题
 VUE_APP_TITLE=GoC Problems - 开发环境
@@ -145,8 +185,8 @@ VUE_APP_LOG_LEVEL=debug
 # 环境标识
 NODE_ENV=production
 
-# 后端API地址
-VUE_APP_API_BASE_URL=http://test-api.goc.com:8080
+# 后端API基础路径。测试环境若同源部署，保持 /api
+VUE_APP_API_BASE_URL=/api
 
 # 应用标题
 VUE_APP_TITLE=GoC Problems
@@ -166,8 +206,8 @@ VUE_APP_LOG_LEVEL=warn
 # 环境标识
 NODE_ENV=production
 
-# 后端API地址
-VUE_APP_API_BASE_URL=https://api.goc.com
+# 后端API基础路径。生产 Docker/nginx 推荐使用同源 /api
+VUE_APP_API_BASE_URL=/api
 
 # 应用标题
 VUE_APP_TITLE=GoC Problems
@@ -187,7 +227,7 @@ VUE_APP_LOG_LEVEL=error
 
 | 变量名 | 说明 | 示例值 |
 |--------|------|--------|
-| `VUE_APP_API_BASE_URL` | 后端API基础地址 | `http://localhost:8080` |
+| `VUE_APP_API_BASE_URL` | 前端请求的API基础路径 | `/api` |
 | `VUE_APP_TITLE` | 应用标题 | `GoC Problems` |
 
 #### 可选变量
@@ -195,6 +235,7 @@ VUE_APP_LOG_LEVEL=error
 | 变量名 | 说明 | 默认值 | 可选值 |
 |--------|------|--------|--------|
 | `NODE_ENV` | 环境标识 | `development` | `development`, `production` |
+| `VUE_APP_DEV_PROXY_TARGET` | 开发服务器代理目标 | `http://localhost:8088` | 任意后端地址 |
 | `VUE_APP_MOCK` | 是否启用Mock数据 | `false` | `true`, `false` |
 | `VUE_APP_LOG_LEVEL` | 日志级别 | `info` | `debug`, `info`, `warn`, `error` |
 
@@ -202,18 +243,18 @@ VUE_APP_LOG_LEVEL=error
 
 ```bash
 # 开发环境启动
-npm run dev
+pnpm run dev
 # 或
-npm run serve
+pnpm run serve
 
 # 生产环境构建
-npm run build:prod
+pnpm run build:prod
 
 # 分析构建包大小
-npm run analyze
+pnpm run analyze
 
 # 代码检查
-npm run lint
+pnpm run lint
 ```
 
 ### 环境变量优先级
@@ -227,7 +268,7 @@ npm run lint
 
 ### Docker Compose配置
 
-在 `docker-compose.yml` 中，前端构建参数通过 `build.args` 传递：
+在 `docker-compose.yml` 和 `docker-compose.server.yml` 中，前端构建参数通过 `build.args` 传递：
 
 ```yaml
 frontend:
@@ -235,7 +276,7 @@ frontend:
     context: ./front
     dockerfile: Dockerfile
     args:
-      VUE_APP_API_BASE_URL: ${VUE_APP_API_BASE_URL:-http://localhost:8088}
+      VUE_APP_API_BASE_URL: ${VUE_APP_API_BASE_URL:-/api}
       VUE_APP_TITLE: ${VUE_APP_TITLE:-GoC Problems}
       VUE_APP_MOCK: ${VUE_APP_MOCK:-false}
       VUE_APP_LOG_LEVEL: ${VUE_APP_LOG_LEVEL:-error}
@@ -253,6 +294,7 @@ BACKEND_PORT=8088
 MYSQL_HOST=mysql
 MYSQL_PORT=3306
 MYSQL_DATABASE=goc_db
+MYSQL_ROOT_PASSWORD=replace-with-a-strong-root-password
 MYSQL_USERNAME=goc_user
 MYSQL_PASSWORD=goc123456
 REDIS_HOST=redis
@@ -261,11 +303,14 @@ REDIS_DATABASE=1
 JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
 JWT_ACCESS_TOKEN_TTL=PT15M
 JWT_REFRESH_TOKEN_TTL=P7D
+CORS_ALLOWED_ORIGINS=http://your-server-ip,https://your-domain.com
+CACHE_ENABLED=true
+CACHE_WARMUP_ENABLED=true
 
 # 前端配置
 FRONTEND_PORT=80
 NODE_ENV=production
-VUE_APP_API_BASE_URL=http://your-server-ip:8088
+VUE_APP_API_BASE_URL=/api
 VUE_APP_TITLE=GoC Problems
 VUE_APP_MOCK=false
 VUE_APP_LOG_LEVEL=error
@@ -281,30 +326,47 @@ VUE_APP_LOG_LEVEL=error
 ### 部署命令
 
 ```bash
-# 使用默认配置部署
+# 本地默认配置部署
 docker-compose up -d --build
 
+# 当前生产服务器部署
+sudo docker compose -f docker-compose.server.yml up -d --build
+
 # 使用自定义环境变量部署
-VUE_APP_API_BASE_URL=https://api.example.com \
+VUE_APP_API_BASE_URL=/api \
 VUE_APP_TITLE="My GoC App" \
 docker-compose up -d --build
 
 # 重新构建前端（修改环境变量后）
 docker-compose up -d --build frontend
 ```
-REDIS_PORT=6379              # Redis端口
-REDIS_DATABASE=1             # 数据库索引
-REDIS_PASSWORD=              # Redis密码（可选）
+生产环境同源部署时，前端容器内 nginx 会将 `/api/*` 转发到后端容器 `backend:8088`，并去掉 `/api` 前缀；后端本身仍暴露根路径接口，例如直连后端是 `/problem`，经前端代理访问是 `/api/problem`。
+
+`docker-compose.server.yml` 当前没有挂载证书目录，也没有 `443:443` 端口映射；如需重新启用 HTTPS，必须同时更新 nginx 配置、Compose 端口和证书挂载。
+
+## 🔐 认证与令牌配置
+
+### JWT 配置
+
+```bash
+JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
+JWT_ACCESS_TOKEN_TTL=PT15M
+JWT_REFRESH_TOKEN_TTL=P7D
 ```
 
-#### 应用配置
-```bash
-# Spring配置
-SPRING_PROFILES_ACTIVE=prod  # Spring环境
-SERVER_PORT=8088             # 服务端口
-LOG_LEVEL=INFO               # 日志级别
-WEB_LOG_LEVEL=WARN           # Web日志级别
-```
+- `JWT_SECRET` 是生产必填项，建议使用 `openssl rand -base64 48` 生成。
+- 修改 `JWT_SECRET` 会使所有现有 Access Token 和 Refresh Token 失效。
+- `JWT_ACCESS_TOKEN_TTL` 控制访问令牌有效期，默认 15 分钟。
+- `JWT_REFRESH_TOKEN_TTL` 控制刷新令牌有效期，默认 7 天。
+
+### 账号改密接口依赖
+
+账号安全页自助修改密码调用 `PUT /auth/password`；通过前端代理访问时为 `PUT /api/auth/password`。请求需要同时携带：
+
+- `Authorization: Bearer <accessToken>`
+- 请求体中的当前 `refreshToken`
+
+改密成功后，当前刷新令牌保留，其它未撤销刷新令牌会失效。因此生产环境不要把 `JWT_REFRESH_TOKEN_TTL` 配得过短，否则用户在账号设置页可能更容易遇到刷新令牌过期。
 
 ## 🐳 Docker部署配置
 
@@ -430,11 +492,11 @@ sudo docker-compose exec backend env | grep -E "(MYSQL|REDIS|SPRING)"
 # 进入后端容器
 sudo docker-compose exec backend bash
 
-# 测试MySQL连接
-curl -X GET http://localhost:8088/api/problem
+# 测试MySQL连接（后端直连）
+curl -X GET http://localhost:8088/problem
 
 # 查看Redis连接
-curl -X GET http://localhost:8088/api/health
+curl -X GET http://localhost:8088/cache/health
 ```
 
 ## 🔧 故障排除
@@ -497,6 +559,6 @@ sudo docker-compose logs backend | grep -i "active profiles"
 
 ---
 
-**文档版本**: 1.0  
-**最后更新**: 2025-11-14  
+**文档版本**: 1.1
+**最后更新**: 2026-06-11
 **维护者**: GoC Problems Team

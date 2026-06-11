@@ -7,12 +7,12 @@ import { currentConfig } from '@/config'
 import { problemApis } from '@/api/problem'
 import { buildProblemListQuery, normalizeProblemListQuery } from '@/utils/problemListState'
 import { useScorePolling } from '@/composables/useScorePolling'
+import { useIframeLoading } from '@/composables/useIframeLoading'
 import { isLoggedIn } from '@/utils/auth'
 
 const route = useRoute()
 const router = useRouter()
 const frameRef = ref(null)
-const frameLoading = ref(true)
 
 const problemId = computed(() => Number(route.params.id))
 const problemTitle = computed(() => route.query.title || `题目 ${problemId.value}`)
@@ -29,15 +29,7 @@ const { latestScore, saveState, setLatestScore, startPolling, reloadPractice } =
   ElMessage.success('成绩已保存')
 })
 
-const handleFrameLoad = () => {
-  frameLoading.value = false
-  startPolling()
-}
-
-const reloadFrame = () => {
-  frameLoading.value = true
-  reloadPractice()
-}
+const { frameLoading, handleFrameLoad, reloadFrame } = useIframeLoading(startPolling, reloadPractice)
 
 const loadLatestScore = async () => {
   if (!isLoggedIn.value) return
@@ -45,7 +37,7 @@ const loadLatestScore = async () => {
     const res = await problemApis.getLatestProblemScore(problemId.value)
     setLatestScore(res.data)
   } catch {
-    // 未登录或暂无成绩时不打断练习页。
+    // best-effort load
   }
 }
 
@@ -93,6 +85,8 @@ onMounted(loadLatestScore)
 </template>
 
 <style scoped>
+@import '@/assets/practice-loading.css';
+
 .practice-page {
   min-height: calc(100vh - var(--header-height));
   display: flex;
@@ -161,52 +155,6 @@ onMounted(loadLatestScore)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.practice-frame-shell {
-  flex: 1;
-  position: relative;
-  min-height: calc(100vh - 126px);
-  background: #ffffff;
-}
-
-.practice-frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: inherit;
-  border: 0;
-  background: #ffffff;
-}
-
-.practice-loading {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-content: center;
-  gap: 12px;
-  color: #475467;
-  font-size: 15px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(3px);
-}
-
-.loading-spinner {
-  width: 38px;
-  height: 38px;
-  justify-self: center;
-  border: 3px solid #d1fadf;
-  border-top-color: #18a058;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 @media (max-width: 720px) {

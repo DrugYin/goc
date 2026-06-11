@@ -9,6 +9,22 @@ GoC Problems 是一个题目管理系统，包含：
 - **缓存**: Redis 7.x
 - **部署**: Docker + Docker Compose
 
+## 🧭 当前生产服务器约定
+
+当前生产服务器 `154.9.228.248` 使用单机 Docker Compose 部署：
+
+- **部署目录**: `/opt/goc/current`
+- **备份目录**: `/opt/goc-backups`
+- **Compose 文件**: `docker-compose.server.yml`
+- **公开入口**: 仅开放 HTTP `80`，前端 nginx 提供静态资源并代理 `/api/*`
+- **内部服务**: 后端容器监听 `8088`，MySQL/Redis 仅绑定 `127.0.0.1`
+- **数据库名**: `goc_db`，`init.sql` 也创建并使用 `goc_db`
+- **证书状态**: 当前不部署 SSL 证书，不监听 `443`
+
+生产更新时必须保留服务器现有 `.env` 和 `logs/`。`.env` 内包含服务器真实密钥和数据库密码，不应被本地文件覆盖。
+
+如果以后重新启用 HTTPS，需要同时恢复 nginx `listen 443 ssl`、证书挂载、Compose `443:443` 端口映射和防火墙规则；仅上传证书文件不会自动启用 HTTPS。
+
 ## 🛠️ 环境要求
 
 ### 服务器要求
@@ -133,6 +149,7 @@ cd goc
 # ├── backend/
 # ├── front/
 # ├── docker-compose.yml
+# ├── docker-compose.server.yml
 # ├── init.sql
 # └── DEPLOYMENT_GUIDE.md
 ```
@@ -157,6 +174,7 @@ SPRING_PROFILES_ACTIVE=prod
 MYSQL_HOST=mysql
 MYSQL_PORT=3306
 MYSQL_DATABASE=goc_db
+MYSQL_ROOT_PASSWORD=replace-with-a-strong-root-password
 MYSQL_USERNAME=goc_user
 MYSQL_PASSWORD=goc123456
 
@@ -165,6 +183,8 @@ REDIS_HOST=redis
 REDIS_PORT=6379
 REDIS_DATABASE=1
 REDIS_PASSWORD=
+CACHE_ENABLED=true
+CACHE_WARMUP_ENABLED=true
 
 # 应用配置
 SERVER_PORT=8088
@@ -172,6 +192,7 @@ BACKEND_PORT=8088
 FRONTEND_PORT=80
 LOG_LEVEL=INFO
 WEB_LOG_LEVEL=WARN
+CORS_ALLOWED_ORIGINS=http://your-server-ip,https://your-domain.com
 JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
 JWT_ACCESS_TOKEN_TTL=PT15M
 JWT_REFRESH_TOKEN_TTL=P7D
@@ -181,7 +202,7 @@ EOF
 cat > front/.env.production << EOF
 # 生产环境配置
 NODE_ENV=production
-VUE_APP_API_BASE_URL=http://your-server-ip:8088
+VUE_APP_API_BASE_URL=/api
 VUE_APP_TITLE=GoC Problems
 VUE_APP_MOCK=false
 VUE_APP_LOG_LEVEL=error
@@ -193,8 +214,9 @@ EOF
 # 生产环境：front/.env.production
 # 本地覆盖：front/.env.local（不提交到版本控制）
 
-# 注意：Docker部署时，前端环境变量通过docker-compose.yml传递
-# 无需手动创建front/.env.production文件
+# 注意：Docker部署时，前端环境变量通过 docker-compose*.yml 传递
+# 无需手动创建front/.env.production文件。生产推荐保持 VUE_APP_API_BASE_URL=/api，
+# 由前端 nginx 将 /api/* 代理到后端容器 8088 端口。
 ```
 
 #### 方法2：连接外部数据库
@@ -208,6 +230,7 @@ SPRING_PROFILES_ACTIVE=prod
 MYSQL_HOST=your-mysql-server-ip
 MYSQL_PORT=3306
 MYSQL_DATABASE=your_database
+MYSQL_ROOT_PASSWORD=your_root_password_if_managed_by_compose
 MYSQL_USERNAME=your_username
 MYSQL_PASSWORD=your_password
 
@@ -226,21 +249,59 @@ EOF
 ### 3. 启动服务
 
 ```bash
-# 启动所有服务（会自动构建前端镜像）
+# 本地默认部署：启动所有服务（会自动构建前端镜像）
 docker-compose up -d --build
 
+# 当前生产服务器：使用专用 Compose 文件
+sudo docker compose -f docker-compose.server.yml up -d --build
+
 # 查看服务状态
-docker-compose ps
+sudo docker compose -f docker-compose.server.yml ps
 
 # 查看日志
-docker-compose logs -f
+sudo docker compose -f docker-compose.server.yml logs -f
 
 # 查看特定服务日志
-docker-compose logs -f backend
-docker-compose logs -f frontend
+sudo docker compose -f docker-compose.server.yml logs -f backend
+sudo docker compose -f docker-compose.server.yml logs -f frontend
 
 # 重新构建前端（如果修改了环境变量）
-docker-compose up -d --build frontend
+sudo docker compose -f docker-compose.server.yml up -d --build frontend
+```
+
+### 3.1 更新当前生产服务器
+
+从本地工作区更新 `154.9.228.248` 时，推荐流程如下。示例假设 SSH 别名为 `goc-server`，远端部署目录为 `/opt/goc/current`。
+
+```bash
+# 1. 部署前先在本地跑必要验证
+cd backend && ./mvnw test
+cd ../front && pnpm run build:prod
+
+# 2. 备份服务器当前版本
+ssh goc-server "sudo mkdir -p /opt/goc-backups && sudo tar -czf /opt/goc-backups/goc-current-$(date +%Y%m%d-%H%M%S).tar.gz -C /opt/goc current"
+
+# 3. 打包上传当前代码，排除本地构建产物、依赖和日志
+tar --exclude='.git' --exclude='backend/target' --exclude='backend/logs' --exclude='front/node_modules' --exclude='front/dist' --exclude='logs' -czf /tmp/goc-deploy.tar.gz .
+scp /tmp/goc-deploy.tar.gz goc-server:/tmp/goc-deploy.tar.gz
+
+# 4. 远端解包并覆盖代码，但保留 .env 和 logs/
+ssh goc-server "rm -rf /tmp/goc-new && mkdir -p /tmp/goc-new && tar -xzf /tmp/goc-deploy.tar.gz -C /tmp/goc-new && sudo rsync -a --delete --exclude='.env' --exclude='logs' /tmp/goc-new/ /opt/goc/current/ && rm -rf /tmp/goc-new /tmp/goc-deploy.tar.gz"
+
+# 5. 重新构建并启动
+ssh goc-server "cd /opt/goc/current && sudo docker compose -f docker-compose.server.yml up -d --build"
+```
+
+更新后至少验证：
+
+```bash
+ssh goc-server "cd /opt/goc/current && sudo docker compose -f docker-compose.server.yml ps"
+curl -I http://154.9.228.248/
+curl "http://154.9.228.248/api/problem?page=1&pageSize=10"
+curl http://154.9.228.248/api/contests
+
+# 当前生产环境不应监听 HTTPS/443
+curl -k --connect-timeout 5 https://154.9.228.248/
 ```
 
 ### 4. 构建项目（可选，用于本地开发）
@@ -333,11 +394,19 @@ sudo docker ps
 sudo docker network ls
 
 # 测试后端API
-curl http://localhost:8088/api/problem
+curl http://localhost:8088/problem
+
+# 测试前端 nginx API 代理
+curl http://localhost/api/problem
+
+# 测试缓存健康状态（若 CACHE_ENABLED=false，返回 DISABLED 也属于预期）
+curl http://localhost/api/cache/health
 
 # 测试前端访问（在浏览器中访问）
 # http://your-server-ip
 ```
+
+当前生产服务器使用 HTTP-only，浏览器访问地址为 `http://154.9.228.248/`。如果浏览器缓存了旧的 `https://154.9.228.248/`，需要手动改回 `http://` 或清理该站点缓存。
 
 ## 🔧 服务管理命令
 
@@ -384,10 +453,10 @@ sudo docker-compose exec redis redis-cli
 ## 📊 服务访问信息
 
 ### 默认端口配置
-- **前端应用**: 80 端口（可通过 `FRONTEND_PORT` 修改）
-- **后端API**: 8088 端口（可通过 `BACKEND_PORT` 修改）
-- **MySQL数据库**: 3306 端口
-- **Redis缓存**: 6379 端口
+- **前端应用**: 80 端口，生产公网入口
+- **后端API**: 8088 端口，生产环境经前端 nginx `/api` 代理访问，不直接暴露公网
+- **MySQL数据库**: 3306 端口，`docker-compose.server.yml` 中仅绑定 `127.0.0.1`
+- **Redis缓存**: 6379 端口，`docker-compose.server.yml` 中仅绑定 `127.0.0.1`
 
 ### 默认账号密码
 - **MySQL root用户**: root / root123456
@@ -396,8 +465,10 @@ sudo docker-compose exec redis redis-cli
 
 ### 访问地址
 - **前端界面**: http://your-server-ip
-- **后端API**: http://your-server-ip:8088/api
-- **API文档**: http://your-server-ip:8088/swagger-ui.html
+- **前端同源API**: http://your-server-ip/api（推荐，nginx 会转发到后端）
+- **后端直连API**: http://your-server-ip:8088（仅在明确暴露后端端口时使用）
+- **常用验证接口**: `/api/problem`、`/api/cache/health`
+- **当前生产环境**: http://154.9.228.248，未启用 HTTPS
 
 ### 环境配置说明
 - **开发环境**: 使用 `application-dev.yml`，连接本地MySQL/Redis
@@ -475,7 +546,7 @@ sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow ssh
 sudo ufw allow 80    # 前端
-sudo ufw allow 8088   # 后端API
+# 当前生产环境不开放 443；后端 8088、MySQL、Redis 仅供容器网络或本机访问，不建议放行公网
 
 # 启用防火墙
 sudo ufw enable
@@ -483,6 +554,22 @@ sudo ufw enable
 # 查看防火墙状态
 sudo ufw status
 ```
+
+### 4. JWT 与账号安全
+
+```bash
+# 生产环境必须设置强随机 JWT_SECRET，至少 32 个字符
+JWT_SECRET=$(openssl rand -base64 48)
+
+# Access Token 默认 15 分钟，Refresh Token 默认 7 天
+JWT_ACCESS_TOKEN_TTL=PT15M
+JWT_REFRESH_TOKEN_TTL=P7D
+```
+
+- `JWT_SECRET` 变更后，已有访问令牌和刷新令牌都会失效，用户需要重新登录。
+- 账号安全页的自助修改密码接口为 `PUT /api/auth/password`，需要有效 Access Token 和当前 Refresh Token。
+- 用户修改密码成功后，当前 Refresh Token 保留，其它未撤销 Refresh Token 会失效；请确保生产环境 `JWT_REFRESH_TOKEN_TTL` 满足实际登录保持需求。
+- 若前端与后端分域部署，必须在 `CORS_ALLOWED_ORIGINS` 中加入前端域名；同源 `/api` 部署通常不需要额外跨域配置。
 
 ## 📈 监控和维护
 
@@ -581,8 +668,8 @@ sudo docker-compose exec backend ping mysql
 # 检查环境变量配置
 sudo docker-compose exec backend env | grep MYSQL
 
-# 测试数据库连接
-sudo docker-compose exec backend curl -X GET http://localhost:8088/api/problem
+# 测试数据库连接（后端容器内直连后端根路径）
+sudo docker-compose exec backend curl -X GET http://localhost:8088/problem
 ```
 
 #### 4. Redis连接问题
@@ -671,6 +758,6 @@ sudo docker ps -a
 
 ---
 
-**文档版本**: 2.0  
-**最后更新**: 2025-11-14  
+**文档版本**: 2.1
+**最后更新**: 2026-06-11
 **维护者**: GoC Problems Team

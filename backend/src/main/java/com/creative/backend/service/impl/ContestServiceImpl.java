@@ -97,7 +97,7 @@ public class ContestServiceImpl implements ContestService {
                     .eq(SysContestProblem::getContestId, contest.getId()));
         }
         saveContestProblems(contest.getId(), param.problemIds());
-        return toContestVO(contest, param.problemIds());
+        return toContestVO(contest, param.problemIds(), false);
     }
 
     @Override
@@ -108,15 +108,48 @@ public class ContestServiceImpl implements ContestService {
         if (!admin) {
             wrapper.eq(SysContest::getStatus, SysContest.ENABLED);
         }
-        return contestMapper.selectList(wrapper).stream()
-                .map(contest -> toContestVO(contest, listProblemIds(contest.getId())))
+        List<SysContest> contests = contestMapper.selectList(wrapper);
+        if (contests.isEmpty()) {
+            return List.of();
+        }
+        List<Long> contestIds = contests.stream().map(SysContest::getId).toList();
+
+        Map<Long, List<Long>> problemIdsMap = contestProblemMapper.selectList(
+                        new LambdaQueryWrapper<SysContestProblem>()
+                                .in(SysContestProblem::getContestId, contestIds)
+                                .orderByAsc(SysContestProblem::getSortOrder))
+                .stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        SysContestProblem::getContestId,
+                        java.util.stream.Collectors.mapping(SysContestProblem::getProblemId, java.util.stream.Collectors.toList())));
+
+        Set<Long> joinedContestIds = new HashSet<>();
+        CurrentUser currentUser = SecurityUtils.currentUserOrNull();
+        if (currentUser != null) {
+            joinedContestIds = contestParticipantMapper.selectList(
+                            new LambdaQueryWrapper<SysContestParticipant>()
+                                    .in(SysContestParticipant::getContestId, contestIds)
+                                    .eq(SysContestParticipant::getUserId, currentUser.id())
+                                    .select(SysContestParticipant::getContestId))
+                    .stream()
+                    .map(SysContestParticipant::getContestId)
+                    .collect(java.util.stream.Collectors.toSet());
+        }
+
+        Set<Long> finalJoinedContestIds = joinedContestIds;
+        return contests.stream()
+                .map(contest -> toContestVO(contest,
+                        problemIdsMap.getOrDefault(contest.getId(), List.of()),
+                        finalJoinedContestIds.contains(contest.getId())))
                 .toList();
     }
 
     @Override
     public ContestVO getContest(Long contestId) {
         SysContest contest = requireContest(contestId);
-        return toContestVO(contest, listProblemIds(contestId));
+        List<Long> problemIds = listProblemIds(contestId);
+        boolean joined = isCurrentUserJoined(contest);
+        return toContestVO(contest, problemIds, joined);
     }
 
     @Override
@@ -274,17 +307,17 @@ public class ContestServiceImpl implements ContestService {
     public List<ContestSubmissionVO> listSubmissions(Long contestId, QueryContestSubmissionsParam param) {
         requireContest(contestId);
         QueryContestSubmissionsParam query = param == null ? new QueryContestSubmissionsParam(null, null, null) : param;
-        Set<Long> matchedParticipantIds = findMatchedParticipantIds(contestId, query.userKeyword());
-        if (matchedParticipantIds != null && matchedParticipantIds.isEmpty()) {
-            return List.of();
-        }
 
         LambdaQueryWrapper<SysContestSubmission> wrapper = new LambdaQueryWrapper<SysContestSubmission>()
                 .eq(SysContestSubmission::getContestId, contestId);
         if (query.problemId() != null) {
             wrapper.eq(SysContestSubmission::getProblemId, query.problemId());
         }
-        if (matchedParticipantIds != null) {
+        if (StringUtils.hasText(query.userKeyword())) {
+            Set<Long> matchedParticipantIds = findMatchedParticipantIds(contestId, query.userKeyword());
+            if (matchedParticipantIds.isEmpty()) {
+                return List.of();
+            }
             wrapper.in(SysContestSubmission::getParticipantId, matchedParticipantIds);
         }
         applySubmissionStatusFilter(wrapper, query.status());
@@ -349,7 +382,7 @@ public class ContestServiceImpl implements ContestService {
 
     private Set<Long> findMatchedParticipantIds(Long contestId, String userKeyword) {
         if (!StringUtils.hasText(userKeyword)) {
-            return null;
+            return Set.of();
         }
         String keyword = userKeyword.trim();
         return contestParticipantMapper.selectList(new LambdaQueryWrapper<SysContestParticipant>()
@@ -457,16 +490,9 @@ public class ContestServiceImpl implements ContestService {
             return ensureAccountParticipant(contest.getId(), account);
         }
         BusinessException.throwIf(!SysContest.TYPE_PUBLIC.equals(contest.getType()), "账号赛需要使用比赛账号提交");
-        return ensureUserParticipant(contest.getId(), currentUser());
-    }
-
-    private CurrentUser currentUser() {
-        try {
-            return SecurityUtils.currentUser();
-        } catch (IllegalStateException e) {
-            BusinessException.throwException("请先登录");
-            return null;
-        }
+        CurrentUser currentUser = SecurityUtils.currentUserOrNull();
+        BusinessException.throwIfNull(currentUser, "请先登录");
+        return ensureUserParticipant(contest.getId(), currentUser);
     }
 
     private SysContestParticipant ensureUserParticipant(Long contestId, CurrentUser currentUser) {
@@ -663,7 +689,7 @@ public class ContestServiceImpl implements ContestService {
         return builder.toString();
     }
 
-    private ContestVO toContestVO(SysContest contest, List<Long> problemIds) {
+    private ContestVO toContestVO(SysContest contest, List<Long> problemIds, boolean joined) {
         return new ContestVO(
                 contest.getId(),
                 contest.getTitle(),
@@ -673,7 +699,7 @@ public class ContestServiceImpl implements ContestService {
                 contest.getEndTime(),
                 contest.getStatus(),
                 problemIds,
-                isCurrentUserJoined(contest));
+                joined);
     }
 
     private boolean isCurrentUserJoined(SysContest contest) {

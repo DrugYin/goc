@@ -13,7 +13,18 @@ const buildRankingRows = (rows = []) => {
   }))
 }
 
+const findProblemScore = (row, problemId) => {
+  return row.problemScores?.find((item) => item.problemId === problemId)
+}
+
+const isAcceptedScore = (score) => Number(score || 0) >= 100
+
+const hasSubmissionScore = (score) => Boolean(score?.submitTime)
+
 module.exports = {
   buildRankingRows,
-  formatRankingDateTime
+  formatRankingDateTime,
+  findProblemScore,
+  isAcceptedScore,
+  hasSubmissionScore
 }

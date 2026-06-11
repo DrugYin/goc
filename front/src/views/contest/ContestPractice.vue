@@ -8,11 +8,11 @@ import { contestApis } from '@/api/contest'
 import { authState } from '@/utils/auth'
 import { getContestJoined, getContestToken } from '@/utils/contestAuth'
 import { useScorePolling } from '@/composables/useScorePolling'
+import { useIframeLoading } from '@/composables/useIframeLoading'
 
 const route = useRoute()
 const router = useRouter()
 const frameRef = ref(null)
-const frameLoading = ref(true)
 
 const contestId = computed(() => Number(route.params.contestId))
 const problemId = computed(() => Number(route.params.problemId))
@@ -30,15 +30,7 @@ const { latestScore, saveState, setLatestScore, startPolling, reloadPractice } =
   ElMessage.success('比赛成绩已保存')
 })
 
-const handleFrameLoad = () => {
-  frameLoading.value = false
-  startPolling()
-}
-
-const reloadFrame = () => {
-  frameLoading.value = true
-  reloadPractice()
-}
+const { frameLoading, handleFrameLoad, reloadFrame } = useIframeLoading(startPolling, reloadPractice)
 
 const loadLatestScore = async () => {
   try {
@@ -49,7 +41,7 @@ const loadLatestScore = async () => {
     )
     setLatestScore(res.data)
   } catch {
-    // 没有参赛身份或暂无提交时保持默认等待状态。
+    // best-effort load
   }
 }
 
@@ -103,6 +95,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
+@import '@/assets/practice-loading.css';
+
 .practice-page {
   min-height: calc(100vh - var(--header-height));
   display: flex;
@@ -158,46 +152,5 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.practice-frame-shell {
-  flex: 1;
-  position: relative;
-  min-height: calc(100vh - 126px);
-  background: #ffffff;
-}
-.practice-frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: inherit;
-  border: 0;
-  background: #ffffff;
-}
-.practice-loading {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-content: center;
-  gap: 12px;
-  color: #475467;
-  font-size: 15px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(3px);
-}
-.loading-spinner {
-  width: 38px;
-  height: 38px;
-  justify-self: center;
-  border: 3px solid #d1fadf;
-  border-top-color: #18a058;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

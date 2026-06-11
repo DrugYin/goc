@@ -1,6 +1,7 @@
 package com.creative.backend.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.creative.backend.controller.auth.param.ChangePasswordParam;
 import com.creative.backend.controller.auth.param.LoginParam;
 import com.creative.backend.controller.auth.param.RefreshTokenParam;
@@ -175,14 +176,11 @@ public class AuthServiceImpl implements AuthService {
         user.setForcePasswordChange(false);
         userMapper.updateById(user);
 
-        List<SysRefreshToken> otherTokens = refreshTokenMapper.selectList(new LambdaQueryWrapper<SysRefreshToken>()
+        refreshTokenMapper.update(null, new LambdaUpdateWrapper<SysRefreshToken>()
                 .eq(SysRefreshToken::getUserId, currentUser.id())
                 .eq(SysRefreshToken::getRevoked, false)
-                .ne(SysRefreshToken::getTokenHash, currentTokenHash));
-        for (SysRefreshToken token : otherTokens) {
-            token.setRevoked(true);
-            refreshTokenMapper.updateById(token);
-        }
+                .ne(SysRefreshToken::getTokenHash, currentTokenHash)
+                .set(SysRefreshToken::getRevoked, true));
 
         auditLogService.record(currentUser.id(), AuditAction.CHANGE_PASSWORD, "USER", String.valueOf(user.getId()), user.getUsername());
         return toLoginUserVO(user, currentUser.roles());

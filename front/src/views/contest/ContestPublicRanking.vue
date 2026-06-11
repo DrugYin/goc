@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Refresh, Trophy, User } from '@element-plus/icons-vue'
 import { contestApis } from '@/api/contest'
 import { formatDateTime } from '@/utils/format'
+import { isAcceptedScore, hasSubmissionScore } from '@/utils/rankingBoard'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,14 +21,23 @@ const champion = computed(() => ranking.value[0])
 
 const problemStats = computed(() => {
   return problems.value.map((problem) => {
-    const solved = ranking.value
-      .map((row) => findProblemScore(row, problem.id))
-      .filter((score) => isAcceptedScore(score?.score))
+    const solved = indexedRanking.value
+      .filter((row) => isAcceptedScore(row.scoreMap.get(problem.id)?.score))
       .length
     return {
       ...problem,
       solved
     }
+  })
+})
+
+const indexedRanking = computed(() => {
+  return ranking.value.map((row) => {
+    const scoreMap = new Map()
+    for (const score of (row.problemScores || [])) {
+      scoreMap.set(score.problemId, score)
+    }
+    return { ...row, scoreMap }
   })
 })
 
@@ -46,14 +56,6 @@ const loadRanking = async () => {
     loading.value = false
   }
 }
-
-const findProblemScore = (row, problemId) => {
-  return row.problemScores?.find((item) => item.problemId === problemId)
-}
-
-const isAcceptedScore = (score) => Number(score || 0) >= 100
-
-const hasSubmissionScore = (score) => Boolean(score?.submitTime)
 
 const formatFinishTime = (value) => value ? formatDateTime(value) : '-'
 
@@ -98,7 +100,6 @@ onMounted(loadRanking)
           <thead>
             <tr>
               <th class="rank-col">排名</th>
-              <th class="rank-col">正式排名</th>
               <th class="team-col">选手/队伍</th>
               <th>解题数</th>
               <th>总分</th>
@@ -110,8 +111,7 @@ onMounted(loadRanking)
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(row, index) in ranking" :key="row.participantId">
-              <td>{{ index + 1 }}</td>
+            <tr v-for="(row, index) in indexedRanking" :key="row.participantId">
               <td>{{ index + 1 }}</td>
               <td>
                 <div class="team-cell">
@@ -130,13 +130,13 @@ onMounted(loadRanking)
                 :key="problem.id"
                 class="score-cell"
                 :class="{
-                  accepted: isAcceptedScore(findProblemScore(row, problem.id)?.score),
-                  attempted: hasSubmissionScore(findProblemScore(row, problem.id)) && !isAcceptedScore(findProblemScore(row, problem.id)?.score)
+                  accepted: isAcceptedScore(row.scoreMap.get(problem.id)?.score),
+                  attempted: hasSubmissionScore(row.scoreMap.get(problem.id)) && !isAcceptedScore(row.scoreMap.get(problem.id)?.score)
                 }"
               >
-                <template v-if="hasSubmissionScore(findProblemScore(row, problem.id))">
-                  <strong>{{ findProblemScore(row, problem.id).score }}</strong>
-                  <span>{{ formatDateTime(findProblemScore(row, problem.id).submitTime).slice(11) }}</span>
+                <template v-if="hasSubmissionScore(row.scoreMap.get(problem.id))">
+                  <strong>{{ row.scoreMap.get(problem.id).score }}</strong>
+                  <span>{{ formatDateTime(row.scoreMap.get(problem.id).submitTime).slice(11) }}</span>
                 </template>
                 <span v-else class="score-empty">·</span>
               </td>
