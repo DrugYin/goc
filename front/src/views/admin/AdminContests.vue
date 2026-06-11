@@ -10,6 +10,12 @@ const problems = ref([])
 const accounts = ref([])
 const importRows = ref([])
 const loading = ref(false)
+const problemOptionsLoading = ref(false)
+const problemOptionsLoaded = ref(false)
+const problemOptionsPage = ref(0)
+const problemOptionsTotal = ref(0)
+const problemOptionsLoadedCount = ref(0)
+const problemSearchKeyword = ref('')
 const dialogVisible = ref(false)
 const accountDrawerVisible = ref(false)
 const activeContest = ref(null)
@@ -28,32 +34,107 @@ const form = reactive({
 const accountContestTitle = computed(() => activeContest.value?.title || '比赛账号')
 
 const PROBLEM_SELECT_PAGE_SIZE = 100
+let problemOptionsRequestId = 0
 
-const loadProblemOptions = async () => {
-  let page = 1
-  let total = 0
-  const rows = []
-  do {
-    const res = await problemApis.getProblemList({ page, pageSize: PROBLEM_SELECT_PAGE_SIZE })
+const hasMoreProblemOptions = computed(() => {
+  return problemOptionsLoaded.value && problemOptionsLoadedCount.value < problemOptionsTotal.value
+})
+
+const mergeProblemOptions = (nextOptions, append = false) => {
+  const optionMap = new Map()
+  if (append) {
+    for (const problem of problems.value) {
+      optionMap.set(problem.id, problem)
+    }
+  }
+  for (const problem of nextOptions) {
+    optionMap.set(problem.id, problem)
+  }
+  problems.value = Array.from(optionMap.values())
+}
+
+const ensureSelectedProblemOptions = (problemIds = []) => {
+  const existingIds = new Set(problems.value.map(problem => problem.id))
+  const missingOptions = problemIds
+    .filter(id => !existingIds.has(id))
+    .map(id => ({
+      id,
+      customId: id,
+      title: `题目 #${id}`
+    }))
+  if (missingOptions.length) {
+    problems.value = [...missingOptions, ...problems.value]
+  }
+}
+
+const loadProblemOptions = async ({ page = 1, keyword = problemSearchKeyword.value, append = false } = {}) => {
+  if (problemOptionsLoading.value) return
+  const requestId = ++problemOptionsRequestId
+  problemOptionsLoading.value = true
+  try {
+    const params = {
+      page,
+      pageSize: PROBLEM_SELECT_PAGE_SIZE
+    }
+    if (keyword) {
+      params.searchStr = keyword
+    }
+    const res = await problemApis.getProblemList(params)
+    if (requestId !== problemOptionsRequestId) return
     const pageData = res.data?.data || []
-    total = res.data?.total || 0
-    rows.push(...pageData)
-    page += 1
-  } while (rows.length < total)
-  return rows
+    problemOptionsTotal.value = res.data?.total || 0
+    problemOptionsPage.value = page
+    problemOptionsLoadedCount.value = append
+      ? problemOptionsLoadedCount.value + pageData.length
+      : pageData.length
+    problemOptionsLoaded.value = true
+    mergeProblemOptions(pageData, append)
+    ensureSelectedProblemOptions(form.problemIds)
+  } finally {
+    if (requestId === problemOptionsRequestId) {
+      problemOptionsLoading.value = false
+    }
+  }
 }
 
 const loadData = async () => {
   loading.value = true
   try {
-    const [contestRes, problemRes] = await Promise.all([
-      adminApis.getContests(),
-      loadProblemOptions()
-    ])
+    const contestRes = await adminApis.getContests()
     contests.value = contestRes.data || []
-    problems.value = problemRes || []
   } finally {
     loading.value = false
+  }
+}
+
+const handleProblemSelectVisible = async (visible) => {
+  if (visible && !problemOptionsLoaded.value) {
+    await loadProblemOptions({ page: 1 })
+  }
+}
+
+const handleProblemSearch = async (query) => {
+  problemSearchKeyword.value = query.trim()
+  problemOptionsLoaded.value = false
+  problemOptionsPage.value = 0
+  problemOptionsLoadedCount.value = 0
+  await loadProblemOptions({ page: 1, keyword: problemSearchKeyword.value })
+}
+
+const loadMoreProblemOptions = async () => {
+  if (!hasMoreProblemOptions.value || problemOptionsLoading.value) return
+  await loadProblemOptions({
+    page: problemOptionsPage.value + 1,
+    keyword: problemSearchKeyword.value,
+    append: true
+  })
+}
+
+const handleProblemPopupScroll = () => {
+  const dropdown = document.querySelector('.problem-select-popper .el-select-dropdown__wrap, .problem-select-popper .el-scrollbar__wrap')
+  if (!dropdown) return
+  if (dropdown.scrollTop + dropdown.clientHeight >= dropdown.scrollHeight - 16) {
+    loadMoreProblemOptions()
   }
 }
 
@@ -80,6 +161,7 @@ const openEditDialog = (row) => {
   form.timeRange = [row.startTime, row.endTime]
   form.status = row.status
   form.problemIds = row.problemIds || []
+  ensureSelectedProblemOptions(form.problemIds)
   dialogVisible.value = true
 }
 
@@ -243,13 +325,42 @@ onMounted(loadData)
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
         <el-form-item label="题目">
-          <el-select v-model="form.problemIds" multiple filterable collapse-tags collapse-tags-tooltip placeholder="请选择题目">
+          <el-select
+            v-model="form.problemIds"
+            multiple
+            filterable
+            remote
+            reserve-keyword
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="请输入题号或标题搜索"
+            popper-class="problem-select-popper"
+            :remote-method="handleProblemSearch"
+            :loading="problemOptionsLoading"
+            @visible-change="handleProblemSelectVisible"
+            @popup-scroll="handleProblemPopupScroll"
+          >
             <el-option
               v-for="problem in problems"
               :key="problem.id"
               :label="`${problem.customId} ${problem.title}`"
               :value="problem.id"
             />
+            <template #footer>
+              <div class="problem-select-footer">
+                <el-button
+                  v-if="hasMoreProblemOptions"
+                  link
+                  type="primary"
+                  :loading="problemOptionsLoading"
+                  @click.stop="loadMoreProblemOptions"
+                >
+                  加载更多题目
+                </el-button>
+                <span v-else-if="problemOptionsLoaded">已加载全部题目</span>
+                <span v-else>展开后加载题目</span>
+              </div>
+            </template>
           </el-select>
         </el-form-item>
       </el-form>
@@ -318,5 +429,12 @@ onMounted(loadData)
 }
 .import-result {
   margin-bottom: 18px;
+}
+.problem-select-footer {
+  display: flex;
+  justify-content: center;
+  padding: 6px 12px;
+  color: #909399;
+  font-size: 13px;
 }
 </style>
