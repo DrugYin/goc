@@ -2,6 +2,7 @@ package com.creative.backend.service;
 
 import com.creative.backend.controller.contest.param.ContestAccountLoginParam;
 import com.creative.backend.controller.contest.param.ContestSubmissionParam;
+import com.creative.backend.controller.contest.param.QueryContestSubmissionsParam;
 import com.creative.backend.controller.contest.param.SaveContestParam;
 import com.creative.backend.controller.contest.vo.ContestAccountImportVO;
 import com.creative.backend.controller.contest.vo.ContestAccountVO;
@@ -38,7 +39,7 @@ public interface ContestService {
 
     SysContestSubmission latestSubmission(Long contestId, Long problemId, String contestToken);
 
-    List<ContestSubmissionVO> listSubmissions(Long contestId);
+    List<ContestSubmissionVO> listSubmissions(Long contestId, QueryContestSubmissionsParam param);
 
     List<ContestRankingRowVO> ranking(Long contestId);
 }

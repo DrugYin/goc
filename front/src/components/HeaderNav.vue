@@ -20,7 +20,7 @@ const user = computed(() => authState.user)
 const navItems = computed(() => [
   { key: 'home', label: '首页', routeName: 'home', activeRoutes: ['home'], icon: House },
   { key: 'problems', label: '题库', routeName: 'ProblemList', activeRoutes: ['ProblemList', 'ProblemPractice'], icon: Tickets },
-  { key: 'contests', label: '竞赛', routeName: 'ContestList', activeRoutes: ['ContestList', 'ContestDetail', 'ContestPractice'], icon: Trophy },
+  { key: 'contests', label: '竞赛', routeName: 'ContestList', activeRoutes: ['ContestList', 'ContestDetail', 'ContestPractice', 'ContestPublicRanking'], icon: Trophy },
   { key: 'ranking', label: '排行榜', routeName: 'RankingPage', activeRoutes: ['RankingPage'], icon: Histogram }
 ])
 

@@ -96,6 +96,14 @@ const openContest = (contest) => {
   router.push({ name: 'ContestList' })
 }
 
+const openContestRanking = (contest) => {
+  if (typeof contest.id === 'number') {
+    router.push({ name: 'ContestPublicRanking', params: { id: contest.id } })
+    return
+  }
+  router.push({ name: 'ContestList' })
+}
+
 const openDailyProblem = () => {
   if (dailyProblem.value.id) {
     router.push({
@@ -169,7 +177,7 @@ onMounted(loadDashboard)
             <p>比赛时长: {{ contest.durationText }}</p>
           </div>
           <el-tag class="status-ribbon" :type="contest.status.tone">{{ contest.status.label }}</el-tag>
-          <el-button class="contest-action" type="success" round :icon="Monitor">外榜</el-button>
+          <el-button class="contest-action" type="success" round :icon="Monitor" @click.stop="openContestRanking(contest)">外榜</el-button>
         </article>
         <section v-if="contestCards.length === 0" class="contest-empty">
           <el-empty description="暂无近期竞赛" />

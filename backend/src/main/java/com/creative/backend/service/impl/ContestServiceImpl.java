@@ -3,6 +3,7 @@ package com.creative.backend.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.creative.backend.controller.contest.param.ContestAccountLoginParam;
 import com.creative.backend.controller.contest.param.ContestSubmissionParam;
+import com.creative.backend.controller.contest.param.QueryContestSubmissionsParam;
 import com.creative.backend.controller.contest.param.SaveContestParam;
 import com.creative.backend.controller.contest.vo.ContestAccountImportVO;
 import com.creative.backend.controller.contest.vo.ContestAccountVO;
@@ -270,13 +271,28 @@ public class ContestServiceImpl implements ContestService {
     }
 
     @Override
-    public List<ContestSubmissionVO> listSubmissions(Long contestId) {
+    public List<ContestSubmissionVO> listSubmissions(Long contestId, QueryContestSubmissionsParam param) {
         requireContest(contestId);
+        QueryContestSubmissionsParam query = param == null ? new QueryContestSubmissionsParam(null, null, null) : param;
+        Set<Long> matchedParticipantIds = findMatchedParticipantIds(contestId, query.userKeyword());
+        if (matchedParticipantIds != null && matchedParticipantIds.isEmpty()) {
+            return List.of();
+        }
+
+        LambdaQueryWrapper<SysContestSubmission> wrapper = new LambdaQueryWrapper<SysContestSubmission>()
+                .eq(SysContestSubmission::getContestId, contestId);
+        if (query.problemId() != null) {
+            wrapper.eq(SysContestSubmission::getProblemId, query.problemId());
+        }
+        if (matchedParticipantIds != null) {
+            wrapper.in(SysContestSubmission::getParticipantId, matchedParticipantIds);
+        }
+        applySubmissionStatusFilter(wrapper, query.status());
+        wrapper.orderByDesc(SysContestSubmission::getSubmitTime)
+                .orderByDesc(SysContestSubmission::getId);
+
         List<SysContestSubmission> submissions = contestSubmissionMapper.selectList(
-                new LambdaQueryWrapper<SysContestSubmission>()
-                        .eq(SysContestSubmission::getContestId, contestId)
-                        .orderByDesc(SysContestSubmission::getSubmitTime)
-                        .orderByDesc(SysContestSubmission::getId));
+                wrapper);
         if (submissions.isEmpty()) {
             return List.of();
         }
@@ -313,6 +329,40 @@ public class ContestServiceImpl implements ContestService {
                             submission.getSubmitTime());
                 })
                 .toList();
+    }
+
+    private void applySubmissionStatusFilter(LambdaQueryWrapper<SysContestSubmission> wrapper, String status) {
+        if (!StringUtils.hasText(status)) {
+            return;
+        }
+        String normalizedStatus = status.trim();
+        if ("accepted".equalsIgnoreCase(normalizedStatus)) {
+            wrapper.ge(SysContestSubmission::getScore, FULL_SCORE);
+            return;
+        }
+        if ("failed".equalsIgnoreCase(normalizedStatus)) {
+            wrapper.lt(SysContestSubmission::getScore, FULL_SCORE);
+            return;
+        }
+        BusinessException.throwException("提交状态筛选仅支持 accepted 或 failed");
+    }
+
+    private Set<Long> findMatchedParticipantIds(Long contestId, String userKeyword) {
+        if (!StringUtils.hasText(userKeyword)) {
+            return null;
+        }
+        String keyword = userKeyword.trim();
+        return contestParticipantMapper.selectList(new LambdaQueryWrapper<SysContestParticipant>()
+                        .eq(SysContestParticipant::getContestId, contestId)
+                        .and(wrapper -> wrapper
+                                .like(SysContestParticipant::getParticipantName, keyword)
+                                .or()
+                                .like(SysContestParticipant::getGrade, keyword)
+                                .or()
+                                .like(SysContestParticipant::getClassName, keyword)))
+                .stream()
+                .map(SysContestParticipant::getId)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     @Override

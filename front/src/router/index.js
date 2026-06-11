@@ -32,6 +32,11 @@ const routes = [
     component: () => import('@/views/ranking/RankingPage.vue')
   },
   {
+    path: '/contests/:id/ranking',
+    name: 'ContestPublicRanking',
+    component: () => import('@/views/contest/ContestPublicRanking.vue')
+  },
+  {
     path: '/contests/:id',
     name: 'ContestDetail',
     component: () => import('@/views/contest/ContestDetail.vue'),

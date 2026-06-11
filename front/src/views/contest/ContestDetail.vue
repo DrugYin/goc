@@ -7,6 +7,7 @@ import {
   Histogram,
   House,
   Key,
+  Monitor,
   Refresh,
   Tickets,
   Trophy,
@@ -30,8 +31,14 @@ const problems = ref([])
 const ranking = ref([])
 const submissions = ref([])
 const loading = ref(false)
+const submissionLoading = ref(false)
 const activeView = ref('home')
 const loginForm = reactive({ username: '', password: '' })
+const submissionFilters = reactive({
+  status: '',
+  problemId: '',
+  userKeyword: ''
+})
 
 const contestToken = computed(() => getContestToken(contestId.value))
 const hasJoinedPublicContest = computed(() => getContestJoined(contestId.value, authState.user?.id))
@@ -101,6 +108,44 @@ const submissionRows = computed(() => {
   }))
 })
 
+const buildSubmissionQuery = () => {
+  const params = {}
+  if (submissionFilters.status) {
+    params.status = submissionFilters.status
+  }
+  if (submissionFilters.problemId) {
+    params.problemId = submissionFilters.problemId
+  }
+  const userKeyword = submissionFilters.userKeyword.trim()
+  if (userKeyword) {
+    params.userKeyword = userKeyword
+  }
+  return params
+}
+
+const loadSubmissions = async () => {
+  submissionLoading.value = true
+  try {
+    const submissionRes = await contestApis.getContestSubmissions(
+      contestId.value,
+      buildSubmissionQuery(),
+      contestToken.value
+    )
+    submissions.value = submissionRes.data || []
+  } catch {
+    submissions.value = []
+  } finally {
+    submissionLoading.value = false
+  }
+}
+
+const resetSubmissionFilters = async () => {
+  submissionFilters.status = ''
+  submissionFilters.problemId = ''
+  submissionFilters.userKeyword = ''
+  await loadSubmissions()
+}
+
 const loadDetail = async () => {
   loading.value = true
   try {
@@ -112,12 +157,7 @@ const loadDetail = async () => {
     contest.value = contestRes.data
     problems.value = problemRes.data || []
     ranking.value = rankingRes.data || []
-    try {
-      const submissionRes = await contestApis.getContestSubmissions(contestId.value, contestToken.value)
-      submissions.value = submissionRes.data || []
-    } catch {
-      submissions.value = []
-    }
+    await loadSubmissions()
   } finally {
     loading.value = false
   }
@@ -156,6 +196,10 @@ const openProblem = (problem) => {
       customId: problem.customId
     }
   })
+}
+
+const openPublicRanking = () => {
+  router.push({ name: 'ContestPublicRanking', params: { id: contestId.value } })
 }
 
 const findProblemScore = (row, problemId) => {
@@ -199,6 +243,7 @@ onMounted(loadDetail)
       <h1>{{ contestTitle }}</h1>
       <div class="top-actions">
         <el-tag :type="statusMeta.tagType" round>{{ statusMeta.label }}</el-tag>
+        <el-button :icon="Monitor" @click="openPublicRanking">外榜</el-button>
         <el-button :icon="Refresh" circle @click="loadDetail" />
       </div>
     </header>
@@ -331,14 +376,28 @@ onMounted(loadDetail)
         </template>
 
         <template v-else-if="activeView === 'submissions'">
-          <article class="table-card submissions-card">
+          <article v-loading="submissionLoading" class="table-card submissions-card">
             <div class="filter-bar">
-              <el-input placeholder="选择提交语言搜索" disabled />
-              <el-input placeholder="选择状态搜索" disabled />
-              <el-input placeholder="选择题目搜索" disabled />
-              <el-input placeholder="输入用户搜索" disabled />
-              <el-button type="primary" disabled>搜索</el-button>
-              <el-button :icon="Refresh" @click="loadDetail">重置</el-button>
+              <el-select v-model="submissionFilters.status" clearable placeholder="选择状态">
+                <el-option label="通过" value="accepted" />
+                <el-option label="未通过" value="failed" />
+              </el-select>
+              <el-select v-model="submissionFilters.problemId" clearable filterable placeholder="选择题目">
+                <el-option
+                  v-for="problem in problems"
+                  :key="problem.id"
+                  :label="`${problem.customId}. ${problem.title}`"
+                  :value="problem.id"
+                />
+              </el-select>
+              <el-input
+                v-model="submissionFilters.userKeyword"
+                clearable
+                placeholder="输入用户、年级或班级"
+                @keyup.enter="loadSubmissions"
+              />
+              <el-button type="primary" @click="loadSubmissions">搜索</el-button>
+              <el-button :icon="Refresh" @click="resetSubmissionFilters">重置</el-button>
             </div>
             <table class="submission-table">
               <thead>
@@ -797,7 +856,7 @@ onMounted(loadDetail)
 
 .filter-bar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(150px, 1fr)) 110px 110px;
+  grid-template-columns: 180px 240px minmax(180px, 1fr) 110px 110px;
   gap: 14px;
   margin-bottom: 30px;
 }

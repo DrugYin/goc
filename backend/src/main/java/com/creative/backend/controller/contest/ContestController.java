@@ -2,6 +2,7 @@ package com.creative.backend.controller.contest;
 
 import com.creative.backend.controller.contest.param.ContestAccountLoginParam;
 import com.creative.backend.controller.contest.param.ContestSubmissionParam;
+import com.creative.backend.controller.contest.param.QueryContestSubmissionsParam;
 import com.creative.backend.pojo.ResponseResult;
 import com.creative.backend.service.ContestService;
 import jakarta.validation.Valid;
@@ -64,8 +65,8 @@ public class ContestController {
     }
 
     @GetMapping("/{id}/submissions")
-    public ResponseResult<?> listSubmissions(@PathVariable Long id) {
-        return ResponseResult.success(contestService.listSubmissions(id));
+    public ResponseResult<?> listSubmissions(@PathVariable Long id, QueryContestSubmissionsParam param) {
+        return ResponseResult.success(contestService.listSubmissions(id, param));
     }
 
     @GetMapping("/{id}/ranking")

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Timer, Trophy } from '@element-plus/icons-vue'
+import { Monitor, Timer, Trophy } from '@element-plus/icons-vue'
 import { contestApis } from '@/api/contest'
 
 const router = useRouter()
@@ -29,6 +29,14 @@ const contestStatus = (contest) => {
 
 const sortedContests = computed(() => contests.value)
 
+const openContest = (contest) => {
+  router.push({ name: 'ContestDetail', params: { id: contest.id } })
+}
+
+const openContestRanking = (contest) => {
+  router.push({ name: 'ContestPublicRanking', params: { id: contest.id } })
+}
+
 onMounted(loadContests)
 </script>
 
@@ -50,7 +58,7 @@ onMounted(loadContests)
         v-for="contest in sortedContests"
         :key="contest.id"
         class="contest-card"
-        @click="router.push({ name: 'ContestDetail', params: { id: contest.id } })"
+        @click="openContest(contest)"
       >
         <div class="card-top">
           <el-tag :type="contest.type === 'PUBLIC' ? 'success' : 'primary'">
@@ -62,6 +70,9 @@ onMounted(loadContests)
         <p>{{ contest.description || '暂无比赛说明' }}</p>
         <div class="time-line">
           {{ contest.startTime?.replace('T', ' ') }} 至 {{ contest.endTime?.replace('T', ' ') }}
+        </div>
+        <div class="card-actions">
+          <el-button type="success" round :icon="Monitor" @click.stop="openContestRanking(contest)">外榜</el-button>
         </div>
       </article>
     </section>
@@ -137,6 +148,11 @@ h1 {
 .time-line {
   font-size: 13px;
   color: #667085;
+}
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
 }
 @media (max-width: 700px) {
   .contest-head {

@@ -174,6 +174,69 @@ class ContestFlowIntegrationTest {
     }
 
     @Test
+    void contestSubmissionsCanBeFilteredAndRankingIsPublic() throws Exception {
+        Long secondProblemId = createProblem("filter-002", "筛选第二题", 2);
+        String adminToken = adminAccessToken();
+        Long contestId = createContest(adminToken, "ACCOUNT",
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(2),
+                "筛选账号赛",
+                "筛选提交记录",
+                1L, secondProblemId);
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "filter-accounts.csv",
+                "text/csv",
+                "姓名,年级,班级,账号,密码\n张三,六年级,一班,filter_team_001,Team001pass\n李四,五年级,二班,filter_team_002,Team002pass\n"
+                        .getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(multipart("/admin/contests/" + contestId + "/accounts/import")
+                        .file(file)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        String zhangToken = loginContestAccount(contestId, "filter_team_001", "Team001pass");
+        String liToken = loginContestAccount(contestId, "filter_team_002", "Team002pass");
+        submitContestAccount(contestId, 1L, 100, "满分", zhangToken);
+        submitContestAccount(contestId, secondProblemId, 60, "部分通过", zhangToken);
+        submitContestAccount(contestId, 1L, 90, "未满分", liToken);
+
+        mockMvc.perform(get("/contests/" + contestId + "/ranking"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].participantName").value("张三"));
+
+        mockMvc.perform(get("/contests/" + contestId + "/submissions")
+                        .param("status", "accepted"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].participantName").value("张三"))
+                .andExpect(jsonPath("$.data[0].score").value(100));
+
+        mockMvc.perform(get("/contests/" + contestId + "/submissions")
+                        .param("status", "failed"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2));
+
+        mockMvc.perform(get("/contests/" + contestId + "/submissions")
+                        .param("problemId", secondProblemId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].problemId").value(secondProblemId));
+
+        mockMvc.perform(get("/contests/" + contestId + "/submissions")
+                        .param("userKeyword", "六年级"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].participantName").value("张三"));
+
+        mockMvc.perform(get("/contests/" + contestId + "/submissions")
+                        .param("userKeyword", "二班"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].participantName").value("李四"));
+    }
+
+    @Test
     void submissionsAfterContestEndDoNotAffectOfficialRanking() throws Exception {
         String adminToken = adminAccessToken();
         Long contestId = createContest(adminToken, "PUBLIC",
@@ -269,9 +332,41 @@ class ContestFlowIntegrationTest {
         return login("admin", "ChangeMe123");
     }
 
+    private String loginContestAccount(Long contestId, String username, String password) throws Exception {
+        String loginResponse = mockMvc.perform(post("/contests/" + contestId + "/account-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "%s",
+                                  "password": "%s"
+                                }
+                                """.formatted(username, password)))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return objectMapper.readTree(loginResponse).path("data").path("contestToken").asText();
+    }
+
     private void submitUser(Long contestId, Long problemId, Integer score, String detail, String accessToken) throws Exception {
         mockMvc.perform(post("/contests/" + contestId + "/submissions")
                         .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "problemId": %d,
+                                  "score": %d,
+                                  "detail": "%s",
+                                  "rawText": "测试完成"
+                                }
+                                """.formatted(problemId, score, detail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+    }
+
+    private void submitContestAccount(Long contestId, Long problemId, Integer score, String detail, String contestToken) throws Exception {
+        mockMvc.perform(post("/contests/" + contestId + "/submissions")
+                        .header("X-GoC-Contest-Token", contestToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
