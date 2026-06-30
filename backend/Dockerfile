@@ -19,6 +19,7 @@ COPY --from=build /build/target/GoC-Problems-backend-0.1.0.jar app.jar
 
 EXPOSE 8088
 
-ENV JAVA_OPTS="-Xmx512m -Xms256m"
+ENV TZ="Asia/Shanghai"
+ENV JAVA_OPTS="-Xmx512m -Xms256m -Duser.timezone=Asia/Shanghai"
 
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

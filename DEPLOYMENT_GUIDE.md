@@ -192,6 +192,8 @@ BACKEND_PORT=8088
 FRONTEND_PORT=80
 LOG_LEVEL=INFO
 WEB_LOG_LEVEL=WARN
+TZ=Asia/Shanghai
+JAVA_OPTS=-Xmx512m -Xms256m -Duser.timezone=Asia/Shanghai
 CORS_ALLOWED_ORIGINS=http://your-server-ip,https://your-domain.com
 JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
 JWT_ACCESS_TOKEN_TTL=PT15M
@@ -243,6 +245,8 @@ REDIS_PASSWORD=your_redis_password
 SERVER_PORT=8088
 BACKEND_PORT=8088
 FRONTEND_PORT=80
+TZ=Asia/Shanghai
+JAVA_OPTS=-Xmx512m -Xms256m -Duser.timezone=Asia/Shanghai
 EOF
 ```
 
@@ -469,6 +473,17 @@ sudo docker-compose exec redis redis-cli
 - **后端直连API**: http://your-server-ip:8088（仅在明确暴露后端端口时使用）
 - **常用验证接口**: `/api/problem`、`/api/cache/health`
 - **当前生产环境**: http://154.9.228.248，未启用 HTTPS
+
+### 时区要求
+
+后端竞赛状态判断、提交时间和排行榜时间都基于 `LocalDateTime`。生产环境必须同时设置：
+
+```bash
+TZ=Asia/Shanghai
+JAVA_OPTS=-Xmx512m -Xms256m -Duser.timezone=Asia/Shanghai
+```
+
+如果后端容器按 UTC 运行，会出现页面按北京时间显示竞赛“进行中”，但提交接口按 UTC 判断为“比赛尚未开始”的问题；排行榜提交时间也会比实际时间少 8 小时。修复时区后，已有错误提交记录需要按实际情况一次性加 8 小时校正。
 
 ### 环境配置说明
 - **开发环境**: 使用 `application-dev.yml`，连接本地MySQL/Redis

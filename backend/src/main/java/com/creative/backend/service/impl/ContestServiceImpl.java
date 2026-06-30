@@ -33,6 +33,7 @@ import com.creative.backend.security.JwtService;
 import com.creative.backend.security.SecurityUtils;
 import com.creative.backend.security.vo.TokenClaims;
 import com.creative.backend.service.ContestService;
+import com.creative.backend.utils.DateTimeUtils;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -273,7 +274,8 @@ public class ContestServiceImpl implements ContestService {
     @Transactional
     public SysContestSubmission submit(Long contestId, ContestSubmissionParam param, String contestToken) {
         SysContest contest = requireContest(contestId);
-        BusinessException.throwIf(LocalDateTime.now().isBefore(contest.getStartTime()), "比赛尚未开始");
+        LocalDateTime now = DateTimeUtils.shanghaiNow();
+        BusinessException.throwIf(now.isBefore(contest.getStartTime()), "比赛尚未开始");
         BusinessException.throwIf(!contestProblemExists(contestId, param.problemId()), "题目不属于当前比赛");
         SysContestParticipant participant = resolveParticipant(contest, contestToken);
 
@@ -284,7 +286,7 @@ public class ContestServiceImpl implements ContestService {
         submission.setScore(param.score());
         submission.setDetail(param.detail());
         submission.setRawText(param.rawText());
-        submission.setSubmitTime(LocalDateTime.now());
+        submission.setSubmitTime(now);
         contestSubmissionMapper.insert(submission);
         return submission;
     }
@@ -510,7 +512,7 @@ public class ContestServiceImpl implements ContestService {
         participant.setParticipantType(SysContestParticipant.TYPE_USER);
         participant.setUserId(user.getId());
         participant.setParticipantName(StringUtils.hasText(user.getNickname()) ? user.getNickname() : user.getUsername());
-        participant.setGmtCreate(LocalDateTime.now());
+        participant.setGmtCreate(DateTimeUtils.shanghaiNow());
         contestParticipantMapper.insert(participant);
         return participant;
     }
@@ -530,7 +532,7 @@ public class ContestServiceImpl implements ContestService {
         participant.setParticipantName(account.getRealName());
         participant.setGrade(account.getGrade());
         participant.setClassName(account.getClassName());
-        participant.setGmtCreate(LocalDateTime.now());
+        participant.setGmtCreate(DateTimeUtils.shanghaiNow());
         contestParticipantMapper.insert(participant);
         return participant;
     }

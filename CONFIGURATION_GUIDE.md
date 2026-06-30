@@ -111,6 +111,8 @@ SPRING_PROFILES_ACTIVE=prod
 SERVER_PORT=8088
 BACKEND_PORT=8088
 FRONTEND_PORT=80
+TZ=Asia/Shanghai
+JAVA_OPTS=-Xmx512m -Xms256m -Duser.timezone=Asia/Shanghai
 
 # JWT：生产环境必须替换 JWT_SECRET
 JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
@@ -133,6 +135,7 @@ SPRING_AUTOCONFIGURE_EXCLUDE=
 - 前端只发布 HTTP `80`，不配置 SSL 证书，不监听 `443`。
 - `VUE_APP_API_BASE_URL=/api`，前端 nginx 将 `/api/*` 转发到后端容器 `backend:8088`。
 - 后端容器内部监听 `8088`，生产公网入口只走前端 nginx。
+- 后端 JVM 必须固定 `-Duser.timezone=Asia/Shanghai`，否则 `LocalDateTime.now()` 会按 UTC 判断竞赛状态，导致页面显示进行中但提交提示比赛尚未开始。
 - MySQL 和 Redis 在服务器上仅绑定 `127.0.0.1`，容器间通过 `goc-network` 访问。
 - `MYSQL_DATABASE=goc_db` 必须与 `init.sql` 中的 `CREATE DATABASE` / `USE` 保持一致。
 - `.env` 包含真实 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`JWT_SECRET` 等敏感配置，更新代码时必须保留，不要用本地模板覆盖。
@@ -303,6 +306,8 @@ REDIS_DATABASE=1
 JWT_SECRET=replace-with-a-random-secret-at-least-32-chars
 JWT_ACCESS_TOKEN_TTL=PT15M
 JWT_REFRESH_TOKEN_TTL=P7D
+TZ=Asia/Shanghai
+JAVA_OPTS=-Xmx512m -Xms256m -Duser.timezone=Asia/Shanghai
 CORS_ALLOWED_ORIGINS=http://your-server-ip,https://your-domain.com
 CACHE_ENABLED=true
 CACHE_WARMUP_ENABLED=true

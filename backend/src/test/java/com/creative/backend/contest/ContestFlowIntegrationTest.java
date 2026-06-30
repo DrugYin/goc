@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.TimeZone;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -16,6 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,6 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ContestFlowIntegrationTest {
+
+    private static final ZoneId SHANGHAI_ZONE = ZoneId.of("Asia/Shanghai");
 
     @Autowired
     private MockMvc mockMvc;
@@ -42,8 +47,8 @@ class ContestFlowIntegrationTest {
         Long secondProblemId = createProblem("002", "第二题", 2);
         String adminToken = adminAccessToken();
         Long contestId = createContest(adminToken, "PUBLIC",
-                LocalDateTime.now().minusHours(1),
-                LocalDateTime.now().plusHours(2),
+                shanghaiNow().minusHours(1),
+                shanghaiNow().plusHours(2),
                 "公开练习赛",
                 "公开用户参赛",
                 1L, secondProblemId);
@@ -82,8 +87,8 @@ class ContestFlowIntegrationTest {
     void accountContestImportsAccountsAndUsesContestTokenForSubmissions() throws Exception {
         String adminToken = adminAccessToken();
         Long contestId = createContest(adminToken, "ACCOUNT",
-                LocalDateTime.now().minusHours(1),
-                LocalDateTime.now().plusHours(2),
+                shanghaiNow().minusHours(1),
+                shanghaiNow().plusHours(2),
                 "账号赛",
                 "发放账号参赛",
                 1L);
@@ -178,8 +183,8 @@ class ContestFlowIntegrationTest {
         Long secondProblemId = createProblem("filter-002", "筛选第二题", 2);
         String adminToken = adminAccessToken();
         Long contestId = createContest(adminToken, "ACCOUNT",
-                LocalDateTime.now().minusHours(1),
-                LocalDateTime.now().plusHours(2),
+                shanghaiNow().minusHours(1),
+                shanghaiNow().plusHours(2),
                 "筛选账号赛",
                 "筛选提交记录",
                 1L, secondProblemId);
@@ -240,8 +245,8 @@ class ContestFlowIntegrationTest {
     void submissionsAfterContestEndDoNotAffectOfficialRanking() throws Exception {
         String adminToken = adminAccessToken();
         Long contestId = createContest(adminToken, "PUBLIC",
-                LocalDateTime.now().minusHours(2),
-                LocalDateTime.now().minusHours(1),
+                shanghaiNow().minusHours(2),
+                shanghaiNow().minusHours(1),
                 "已结束比赛",
                 "赛后可补交",
                 1L);
@@ -261,11 +266,49 @@ class ContestFlowIntegrationTest {
     }
 
     @Test
+    void contestTimeJudgmentAndSubmitTimeUseShanghaiZoneWhenServerDefaultZoneDiffers() throws Exception {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        try {
+            LocalDateTime beforeShanghai = LocalDateTime.now(SHANGHAI_ZONE);
+            String adminToken = adminAccessToken();
+            Long contestId = createContest(adminToken, "PUBLIC",
+                    beforeShanghai.minusMinutes(5),
+                    beforeShanghai.plusMinutes(30),
+                    "上海时区赛",
+                    "服务器时区不是上海时仍应按上海时间判断",
+                    1L);
+            register("shanghai_zone_user", "Shanghai12345", "Shanghai User");
+            String token = login("shanghai_zone_user", "Shanghai12345");
+            mockMvc.perform(post("/contests/" + contestId + "/join")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
+
+            submitUser(contestId, 1L, 100, "上海时间提交", token);
+
+            String latestResponse = mockMvc.perform(get("/contests/" + contestId + "/submissions/latest/1")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.score").value(100))
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            LocalDateTime submitTime = LocalDateTime.parse(
+                    objectMapper.readTree(latestResponse).path("data").path("submitTime").asText());
+            LocalDateTime afterShanghai = LocalDateTime.now(SHANGHAI_ZONE);
+            assertFalse(submitTime.isBefore(beforeShanghai), "提交时间不应早于上海本地提交前时间");
+            assertFalse(submitTime.isAfter(afterShanghai.plusSeconds(2)), "提交时间不应晚于上海本地提交后时间");
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
+    }
+
+    @Test
     void publicContestDetailMarksAlreadyJoinedUser() throws Exception {
         String adminToken = adminAccessToken();
         Long contestId = createContest(adminToken, "PUBLIC",
-                LocalDateTime.now().minusHours(1),
-                LocalDateTime.now().plusHours(2),
+                shanghaiNow().minusHours(1),
+                shanghaiNow().plusHours(2),
                 "报名状态赛",
                 "已报名状态应从服务端恢复",
                 1L);
@@ -296,6 +339,10 @@ class ContestFlowIntegrationTest {
         problem.setDifficulty(difficulty);
         problemMapper.insert(problem);
         return problem.getId();
+    }
+
+    private LocalDateTime shanghaiNow() {
+        return LocalDateTime.now(SHANGHAI_ZONE);
     }
 
     private Long createContest(String adminToken, String type, LocalDateTime startTime, LocalDateTime endTime,

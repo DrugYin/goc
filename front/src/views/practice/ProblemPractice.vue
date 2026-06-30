@@ -43,7 +43,7 @@ const loadLatestScore = async () => {
 
 const returnToProblemList = () => {
   router.push({
-    name: 'home',
+    name: 'ProblemList',
     query: buildProblemListQuery(normalizeProblemListQuery(route.query))
   })
 }
